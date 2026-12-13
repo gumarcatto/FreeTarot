@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { TAROT_DECK, type TarotCardData } from '../data/tarotDeck';
+import { CardImage } from './CardImage';
 
 interface SignificatorModalProps {
   selectedId: number | null;
@@ -117,7 +118,7 @@ export function SignificatorModal({ selectedId, onSelect, onClose }: Significato
                   onClose();
                 }}
               >
-                <img src={card.image} alt={card.name} loading="lazy" />
+                <CardImage src={card.image} alt={card.name} loading="lazy" />
                 <span>{card.name}</span>
               </button>
             ))

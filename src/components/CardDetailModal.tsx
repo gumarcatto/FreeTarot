@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { SUIT_LABELS } from '../data/tarotDeck';
 import type { DrawnCard } from '../engine/physicalDeck';
+import { CardImage } from './CardImage';
 
 interface CardDetailModalProps {
   item: DrawnCard;
@@ -51,7 +52,7 @@ export function CardDetailModal({ item, onClose }: CardDetailModalProps) {
         <div className="detail-hero">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <div className="detail-card-frame">
-              <img
+              <CardImage
                 src={card.image}
                 alt={card.name}
                 className={showReversedImage ? 'reversed' : ''}

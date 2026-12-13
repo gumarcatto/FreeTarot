@@ -1,4 +1,5 @@
 import type { DrawnCard } from '../engine/physicalDeck';
+import { CardImage } from './CardImage';
 
 interface TarotCardViewProps {
   item: DrawnCard;
@@ -37,10 +38,10 @@ export function TarotCardView({
       >
         <div className={`tarot-card-inner${isRevealed ? ' revealed' : ''}`}>
           <div className="tarot-face tarot-face-back">
-            <img src="./cards/card-back.svg" alt="Verso do baralho" draggable={false} />
+            <CardImage src="./cards/card-back.svg" alt="Verso do baralho" draggable={false} />
           </div>
           <div className={`tarot-face tarot-face-front${isRevealed && isReversed ? ' reversed' : ''}`}>
-            <img src={card.image} alt={card.name} loading="eager" draggable={false} />
+            <CardImage src={card.image} alt={card.name} loading="eager" draggable={false} />
           </div>
         </div>
       </button>

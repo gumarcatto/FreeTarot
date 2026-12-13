@@ -6,7 +6,7 @@
   "description": "PWA Mobile-First offline e efêmero para tarólogos profissionais e praticantes sem baralho físico em mãos, com simulação física real do baralho Rider-Waite-Smith (1909).",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/inline-bundle.mjs",
     "preview": "vite preview",
     "test": "vitest run"
   },

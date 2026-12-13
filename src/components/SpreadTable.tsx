@@ -1,6 +1,7 @@
 import type { SpreadLayoutType } from '../data/spreads';
 import type { TarotCardData } from '../data/tarotDeck';
 import type { DrawnCard } from '../engine/physicalDeck';
+import { CardImage } from './CardImage';
 import { TarotCardView } from './TarotCardView';
 
 interface SpreadTableProps {
@@ -268,7 +269,7 @@ export function SpreadTable({
             )
           }
         >
-          <img className="significator-thumb" src={significator.image} alt={significator.name} />
+          <CardImage className="significator-thumb" src={significator.image} alt={significator.name} />
           <span>
             <strong>Significador:</strong> {significator.name}
           </span>
@@ -303,7 +304,7 @@ export function SpreadTable({
               style={{ textAlign: 'left', width: '100%' }}
               onClick={() => onCardClick(bottomCard, 'bottom')}
             >
-              <img
+              <CardImage
                 src={bottomCard.card.image}
                 alt={bottomCard.card.name}
                 className={`bottom-card-thumb${bottomCard.isReversed ? ' reversed' : ''}`}

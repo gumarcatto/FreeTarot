@@ -56,14 +56,27 @@ export function formatReadingText(payload: ReadingExportPayload): string {
   return lines.join('\n');
 }
 
-function loadImage(src: string): Promise<HTMLImageElement> {
+function loadSingleImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    img.onload = () => resolve(img);
+    img.onload = () => {
+      if (img.naturalWidth > 0) resolve(img);
+      else reject(new Error(`Zero-byte image: ${src}`));
+    };
     img.onerror = (err) => reject(err);
     img.src = src;
   });
+}
+
+async function loadImage(src: string): Promise<HTMLImageElement> {
+  try {
+    return await loadSingleImage(src);
+  } catch {
+    const clean = src.replace(/^\.\//, '').replace(/^\//, '');
+    const fallbackUrl = `https://cdn.jsdelivr.net/gh/gumarcatto/FreeTarot@main/public/${clean}`;
+    return await loadSingleImage(fallbackUrl);
+  }
 }
 
 function drawRoundedRect(
