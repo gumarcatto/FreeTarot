@@ -1,5 +1,7 @@
 # FreeTarot — Mesa Profissional Rider-Waite-Smith
 
+**Demo Online (PWA Instalável):** [https://gumarcatto.github.io/FreeTarot/](https://gumarcatto.github.io/FreeTarot/)
+
 Aplicativo web **Mobile-First (PWA 100% offline)** desenvolvido para **tarólogos profissionais e praticantes que não estão com o baralho físico em mãos**. O foco é substituir o maço físico com agilidade, fidelidade visual e zero ruído.
 
 > **Privacidade Efêmera ("Zero Rastros"):** o aplicativo não grava histórico, consulentes ou tiragens em `localStorage`, `sessionStorage`, `IndexedDB` ou servidores externos. Fechou a aba, a sessão inteira é esquecida.
@@ -67,11 +69,11 @@ O projeto já está configurado com `base: './'` no Vite e workflow automático 
 
 1. Crie um repositório no GitHub (por exemplo, `FreeTarot`) e envie o código para a branch `main`:
    ```bash
-   git remote add origin https://github.com/SEU-USUARIO/FreeTarot.git
+   git remote add origin https://github.com/gumarcatto/FreeTarot.git
    git push -u origin main
    ```
 2. No GitHub, acesse **Settings → Pages → Build and deployment → Source** e selecione **GitHub Actions**.
-3. O workflow rodará os testes (`npm test`), fará o build (`npm run build`) e publicará o PWA em `https://SEU-USUARIO.github.io/FreeTarot/`.
+3. O workflow rodará os testes (`npm test`), fará o build (`npm run build`) e publicará o PWA em [https://gumarcatto.github.io/FreeTarot/](https://gumarcatto.github.io/FreeTarot/).
 4. No celular (Android/Chrome ou iOS/Safari), basta abrir o link e tocar em **Adicionar à tela inicial** para instalar como app offline.
 
 ---
