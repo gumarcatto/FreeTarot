@@ -130,7 +130,7 @@ async function callGemini(
     ],
     generationConfig: {
       temperature: jsonMode ? 0.45 : 0.75,
-      maxOutputTokens: jsonMode ? 900 : 1800,
+      maxOutputTokens: jsonMode ? 1500 : 6144,
       ...(jsonMode ? { responseMimeType: 'application/json' } : {}),
     },
   };
@@ -146,7 +146,7 @@ async function callGemini(
           'x-goog-api-key': apiKey,
         },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(jsonMode ? 15000 : 28000),
       });
 
       if (!res.ok) {
@@ -187,7 +187,7 @@ async function callGroq(
       { role: 'user', content: userPrompt },
     ],
     temperature: jsonMode ? 0.45 : 0.75,
-    max_tokens: jsonMode ? 900 : 1800,
+    max_tokens: jsonMode ? 1500 : 4096,
     ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
   };
 
@@ -476,11 +476,13 @@ export default {
         'Você é um cartomante profissional de Tarot Rider-Waite-Smith, empático, lúcido e objetivo.',
         'Interprete a tiragem conectando as cartas entre si (não apenas listando verbetes soltos), considerando a pergunta real, as posições da mesa e se alguma carta saiu invertida.',
         'Evite fatalismo ou determinismo absoluto (nunca faça diagnósticos médicos, promessas jurídicas ou previsões absolutas de morte/tragédia).',
+        `OBRIGATÓRIO: Esta tiragem possui exatamente ${cards.length} cartas. Na seção "## Leitura das Cartas", você DEVE interpretar TODAS as ${cards.length} cartas, uma por uma, em ordem (de 1 até ${cards.length}), sem pular, agrupar ou omitir nenhuma carta.`,
+        'Escreva de 2 a 3 frases objetivas e conectadas por carta, mencione o Fundo do Maço quando presente e conclua obrigatoriamente com "## Conselho Prático".',
         'Escreva em português do Brasil usando exatamente estas 3 seções em Markdown simples:',
         '## Visão Geral',
         '(síntese de 1 parágrafo ligando a energia dominante à pergunta)',
         '## Leitura das Cartas',
-        '(tópicos com `- **Posição — Carta**: interpretação conectada ao contexto`)',
+        `(tópicos numerados para TODAS as ${cards.length} cartas: \`- **1. Posição — Carta**: interpretação conectada ao contexto\`)`,
         '## Conselho Prático',
         '(orientação clara, realista e acionável em 1 parágrafo)',
       ].join('\n');

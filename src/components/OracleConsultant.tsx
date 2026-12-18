@@ -153,6 +153,50 @@ export function OracleConsultant({
     }
   };
 
+  const runInterpretation = async (
+    trimmedQuestion: string,
+    chosenPlan: OracleSpreadPlan,
+    drawn: DrawnCard[],
+    peekedBottom: DrawnCard | null,
+  ) => {
+    setPhase('interpreting');
+    setReadingText('');
+    setProviderUsed(null);
+    setErrorMsg(null);
+
+    try {
+      const interp = await requestInterpretation(apiUrl, {
+        question: trimmedQuestion,
+        spreadName: chosenPlan.spreadName,
+        rationale: chosenPlan.rationale,
+        cards: drawn.map((d) => ({
+          positionLabel: d.positionLabel,
+          positionHint: d.positionHint,
+          name: d.card.name,
+          englishName: d.card.englishName,
+          isReversed: d.isReversed,
+          element: d.card.element,
+          astrology: d.card.astrology,
+          keywords: d.isReversed ? d.card.keywordsReversed : d.card.keywordsUpright,
+          meaning: d.isReversed ? d.card.meaningReversed : d.card.meaningUpright,
+        })),
+        bottomCard: peekedBottom
+          ? {
+              name: peekedBottom.card.name,
+              isReversed: peekedBottom.isReversed,
+            }
+          : null,
+      });
+
+      setReadingText(interp.reading);
+      setProviderUsed(interp.provider ?? chosenPlan.provider ?? null);
+      setPhase('done');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Erro inesperado ao consultar o Cartomante.');
+      setPhase('error');
+    }
+  };
+
   const handleConsult = async () => {
     const trimmed = question.trim();
     if (trimmed.length < 3) {
@@ -206,38 +250,19 @@ export function OracleConsultant({
 
       setDrawnCards(drawn);
       setBottomCard(peekedBottom);
-      setPhase('interpreting');
 
-      const interp = await requestInterpretation(apiUrl, {
-        question: trimmed,
-        spreadName: chosenPlan.spreadName,
-        rationale: chosenPlan.rationale,
-        cards: drawn.map((d) => ({
-          positionLabel: d.positionLabel,
-          positionHint: d.positionHint,
-          name: d.card.name,
-          englishName: d.card.englishName,
-          isReversed: d.isReversed,
-          element: d.card.element,
-          astrology: d.card.astrology,
-          keywords: d.isReversed ? d.card.keywordsReversed : d.card.keywordsUpright,
-          meaning: d.isReversed ? d.card.meaningReversed : d.card.meaningUpright,
-        })),
-        bottomCard: peekedBottom
-          ? {
-              name: peekedBottom.card.name,
-              isReversed: peekedBottom.isReversed,
-            }
-          : null,
-      });
-
-      setReadingText(interp.reading);
-      setProviderUsed(interp.provider ?? chosenPlan.provider ?? null);
-      setPhase('done');
+      await runInterpretation(trimmed, chosenPlan, drawn, peekedBottom);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Erro inesperado ao consultar o Cartomante.');
       setPhase('error');
     }
+  };
+
+  const handleReinterpretSameCards = async () => {
+    const trimmed = question.trim();
+    if (!plan || drawnCards.length === 0 || !trimmed) return;
+    vibrateTap();
+    await runInterpretation(trimmed, plan, drawnCards, bottomCard);
   };
 
   const handleCopyConsultation = async () => {
@@ -397,9 +422,16 @@ export function OracleConsultant({
         <div className="panel" style={{ borderColor: 'rgba(196, 106, 106, 0.55)', background: 'var(--danger-soft)' }}>
           <strong style={{ color: '#f2c8c8', fontSize: '0.86rem' }}>Não foi possível concluir a consulta</strong>
           <p style={{ margin: 0, fontSize: '0.8rem', color: '#f2c8c8' }}>{errorMsg}</p>
-          <button type="button" className="action-btn" onClick={handleConsult}>
-            Tentar Novamente
-          </button>
+          <div className="table-actions">
+            {drawnCards.length > 0 && plan && (
+              <button type="button" className="action-btn primary" onClick={handleReinterpretSameCards}>
+                Reinterpretar Mesmas Cartas
+              </button>
+            )}
+            <button type="button" className="action-btn" onClick={handleConsult}>
+              Tentar Novamente
+            </button>
+          </div>
         </div>
       )}
 
@@ -488,6 +520,14 @@ export function OracleConsultant({
             </button>
             <button type="button" className="action-btn primary" onClick={handleReset}>
               Nova Pergunta
+            </button>
+            <button
+              type="button"
+              className="action-btn full-span"
+              onClick={handleReinterpretSameCards}
+              title="Reinicia apenas a interpretação da IA mantendo exatamente as mesmas cartas na mesa"
+            >
+              Reinterpretar Mesmas Cartas
             </button>
           </div>
         </article>
