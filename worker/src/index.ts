@@ -117,7 +117,7 @@ async function callGemini(
   userPrompt: string,
   jsonMode: boolean,
 ): Promise<{ text: string; provider: string }> {
-  const models = ['gemini-flash-latest', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+  const models = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
   const payload: Record<string, unknown> = {
     system_instruction: {
       parts: [{ text: systemPrompt }],
@@ -138,32 +138,37 @@ async function callGemini(
   let lastError = 'No Gemini model attempted.';
   for (const model of models) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey,
-      },
-      body: JSON.stringify(payload),
-    });
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(15000),
+      });
 
-    if (!res.ok) {
-      const errText = await res.text().catch(() => '');
-      lastError = `${model} HTTP ${res.status}: ${errText.slice(0, 200)}`;
-      continue;
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        lastError = `${model} HTTP ${res.status}: ${errText.slice(0, 200)}`;
+        continue;
+      }
+
+      const data = (await res.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+
+      const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+      if (!text) {
+        lastError = `${model} returned empty text.`;
+        continue;
+      }
+
+      return { text, provider: model };
+    } catch (err) {
+      lastError = `${model} error: ${err instanceof Error ? err.message : String(err)}`;
     }
-
-    const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-    if (!text) {
-      lastError = `${model} returned empty text.`;
-      continue;
-    }
-
-    return { text, provider: model };
   }
 
   throw new Error(`Gemini error: ${lastError}`);
