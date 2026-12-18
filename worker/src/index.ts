@@ -117,10 +117,7 @@ async function callGemini(
   userPrompt: string,
   jsonMode: boolean,
 ): Promise<{ text: string; provider: string }> {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
-    apiKey,
-  )}`;
-
+  const models = ['gemini-flash-latest', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
   const payload: Record<string, unknown> = {
     system_instruction: {
       parts: [{ text: systemPrompt }],
@@ -138,27 +135,38 @@ async function callGemini(
     },
   };
 
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
+  let lastError = 'No Gemini model attempted.';
+  for (const model of models) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
+      body: JSON.stringify(payload),
+    });
 
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    throw new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 200)}`);
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      lastError = `${model} HTTP ${res.status}: ${errText.slice(0, 200)}`;
+      continue;
+    }
+
+    const data = (await res.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    if (!text) {
+      lastError = `${model} returned empty text.`;
+      continue;
+    }
+
+    return { text, provider: model };
   }
 
-  const data = (await res.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
-
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-  if (!text) {
-    throw new Error('Gemini returned empty text.');
-  }
-
-  return { text, provider: 'gemini-2.5-flash' };
+  throw new Error(`Gemini error: ${lastError}`);
 }
 
 async function callGroq(
