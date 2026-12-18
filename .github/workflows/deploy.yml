@@ -28,6 +28,8 @@ jobs:
         run: npm test
 
       - name: Build single-file shell bundle
+        env:
+          VITE_ORACLE_API_URL: ${{ vars.VITE_ORACLE_API_URL }}
         run: npm run build
 
       - name: Deploy dist to gh-pages branch

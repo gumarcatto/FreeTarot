@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { CardDetailModal } from './components/CardDetailModal';
 import { ExportModal } from './components/ExportModal';
+import { OracleConsultant } from './components/OracleConsultant';
 import { SetupPanel } from './components/SetupPanel';
 import { ShuffleButton } from './components/ShuffleButton';
 import { SignificatorModal } from './components/SignificatorModal';
@@ -28,6 +29,7 @@ export function App() {
   const [shuffleCount, setShuffleCount] = useState(0);
 
   // Setup & Preferences (ephemeral)
+  const [appSection, setAppSection] = useState<'table-mode' | 'oracle-mode'>('table-mode');
   const [mode, setMode] = useState<'free' | 'classic'>('free');
   const [freeCount, setFreeCount] = useState<number>(3);
   const [classicSpreadId, setClassicSpreadId] = useState<SpreadLayoutType>('three-cards');
@@ -239,7 +241,9 @@ export function App() {
         <header className="topbar">
           <div className="brand">
             <h1 className="brand-title">FreeTarot</h1>
-            <span className="brand-sub">Rider-Waite-Smith · Mesa Profissional</span>
+            <span className="brand-sub">
+              Rider-Waite-Smith · {appSection === 'oracle-mode' ? 'Cartomante IA' : 'Mesa Profissional'}
+            </span>
           </div>
           <div className="topbar-actions">
             <button
@@ -255,6 +259,30 @@ export function App() {
             </button>
           </div>
         </header>
+
+        {/* Top Mode Switcher: Mesa Profissional vs Cartomante IA */}
+        <nav className="segmented" aria-label="Modo de uso">
+          <button
+            type="button"
+            className={`seg-btn${appSection === 'table-mode' ? ' active' : ''}`}
+            onClick={() => {
+              vibrateTap();
+              setAppSection('table-mode');
+            }}
+          >
+            Mesa Profissional
+          </button>
+          <button
+            type="button"
+            className={`seg-btn${appSection === 'oracle-mode' ? ' active' : ''}`}
+            onClick={() => {
+              vibrateTap();
+              setAppSection('oracle-mode');
+            }}
+          >
+            Cartomante IA
+          </button>
+        </nav>
 
         {/* Deck Physical State Bar */}
         <div className="deck-status-strip">
@@ -274,7 +302,24 @@ export function App() {
           )}
         </div>
 
-        {view === 'setup' ? (
+        {appSection === 'oracle-mode' ? (
+          <OracleConsultant
+            physicalStack={physicalStack}
+            allowReversals={allowReversals}
+            onAllowReversalsChange={setAllowReversals}
+            soundEnabled={soundEnabled}
+            onUpdateStack={(nextStack, cyclesAdded) => {
+              liveStackRef.current = nextStack;
+              setPhysicalStack(nextStack);
+              setShuffleCount((n) => n + cyclesAdded);
+            }}
+            onCardClick={(item) => {
+              vibrateTap();
+              setDetailCard(item);
+            }}
+            onNotify={notify}
+          />
+        ) : view === 'setup' ? (
           <>
             <SetupPanel
               mode={mode}

@@ -1170,3 +1170,115 @@ button {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
   white-space: nowrap;
 }
+
+/* ================= ORACLE CONSULTANT (CARTOMANTE IA) ================= */
+.oracle-textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 82px;
+  padding: 11px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  outline: none;
+  transition: border-color 0.18s;
+}
+
+.oracle-textarea:focus {
+  border-color: var(--gold);
+}
+
+.oracle-textarea:disabled {
+  opacity: 0.65;
+}
+
+.oracle-examples {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.oracle-example-chip {
+  text-align: left;
+  border-radius: var(--radius-md);
+  font-size: 0.76rem;
+  line-height: 1.35;
+  padding: 8px 10px;
+}
+
+.oracle-rationale {
+  padding: 11px 13px;
+  border-radius: var(--radius-md);
+  background: rgba(201, 168, 106, 0.07);
+  border: 1px solid rgba(201, 168, 106, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.oracle-loading {
+  border-color: var(--gold);
+  animation: oraclePulse 1.6s ease-in-out infinite;
+}
+
+@keyframes oraclePulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(201, 168, 106, 0.12);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(201, 168, 106, 0.22);
+  }
+}
+
+.oracle-reading-card {
+  gap: 12px;
+  border-color: var(--border-strong);
+}
+
+.oracle-reading-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.oracle-reading-heading {
+  margin: 6px 0 0;
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--gold);
+  border-bottom: 1px solid rgba(201, 168, 106, 0.16);
+  padding-bottom: 3px;
+}
+
+.oracle-reading-para {
+  margin: 0;
+  font-size: 0.87rem;
+  color: var(--text-primary);
+  line-height: 1.55;
+}
+
+.oracle-reading-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.oracle-reading-list li {
+  font-size: 0.86rem;
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+
+.oracle-reading-list li strong,
+.oracle-reading-para strong {
+  color: var(--gold);
+  font-weight: 600;
+}

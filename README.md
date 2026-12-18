@@ -42,6 +42,26 @@ Aplicativo web **Mobile-First (PWA 100% offline)** desenvolvido para **tarólogo
 - **Mesa Limpa + Ficha Sob Demanda:** a mesa exibe apenas as cartas; tocar em qualquer carta revelada abre sua ficha técnica (nome PT/EN, elemento, correspondência astrológica, palavras-chave e significados tradicional normal e invertido).
 - **Exportação Efêmera Sob Demanda:** copie o resumo em texto para WhatsApp ou gere uma imagem **PNG** da mesa atual em memória (sem salvar nada no aparelho).
 
+### 6. Modo Cartomante IA (Pergunta + Escolha Automática + Interpretação)
+- Além da **Mesa Profissional**, o aplicativo traz a aba **Cartomante IA**: você faz uma pergunta, a IA escolhe o método e quantas cartas tirar, o motor físico real embaralha e sorteia as cartas na mesa e a IA interpreta a tiragem conectada (considerando posições e cartas invertidas).
+- Projetado para rodar com **Cloudflare Workers (plano gratuito)** + chave gratuita do **Google AI Studio (Gemini)** ou **Groq (Llama 3.3 70B)**, mantendo a chave protegida no servidor e o histórico 100% efêmero.
+
+---
+
+## Como Ativar o Cartomante IA Gratuitamente (Cloudflare Worker)
+
+1. Crie uma chave de API gratuita no [Google AI Studio (Gemini)](https://aistudio.google.com/) e/ou na [Groq](https://console.groq.com/).
+2. Entre na pasta `worker/` e publique na sua conta gratuita da Cloudflare:
+   ```bash
+   cd worker
+   npx wrangler login
+   npx wrangler secret put GEMINI_API_KEY
+   # opcional como fallback automático: npx wrangler secret put GROQ_API_KEY
+   npx wrangler deploy
+   ```
+3. Copie a URL gerada (ex.: `https://freetarot-oracle-api.SEU-SUBDOMINIO.workers.dev`).
+4. No seu repositório GitHub, acesse **Settings → Secrets and variables → Actions → Variables** e crie a variável `VITE_ORACLE_API_URL` com essa URL (e rode o workflow de deploy). Quem abrir o app já usa o Cartomante IA direto sem configurar nada!
+
 ---
 
 ## Como Rodar Localmente

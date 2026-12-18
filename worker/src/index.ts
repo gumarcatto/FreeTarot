@@ -1,0 +1,516 @@
+export interface Env {
+  GEMINI_API_KEY?: string;
+  GROQ_API_KEY?: string;
+  ALLOWED_ORIGINS?: string;
+}
+
+interface RateBucket {
+  count: number;
+  resetAt: number;
+}
+
+interface SpreadPositionInput {
+  label?: string;
+  hint?: string;
+}
+
+interface PlanSpreadRequest {
+  question?: string;
+  allowReversals?: boolean;
+}
+
+interface InterpretCardInput {
+  positionLabel: string;
+  positionHint?: string;
+  name: string;
+  englishName?: string;
+  isReversed: boolean;
+  element?: string;
+  astrology?: string;
+  keywords?: string[];
+  meaning?: string;
+}
+
+interface InterpretRequest {
+  question?: string;
+  spreadName?: string;
+  rationale?: string;
+  cards?: InterpretCardInput[];
+  bottomCard?: {
+    name: string;
+    isReversed: boolean;
+  } | null;
+}
+
+const RATE_WINDOW_MS = 10 * 60 * 1000;
+const RATE_MAX_REQUESTS = 20;
+const ipBuckets = new Map<string, RateBucket>();
+
+function checkRateLimit(ip: string): { allowed: boolean; retryAfterSec: number } {
+  const now = Date.now();
+  if (ipBuckets.size > 2000) {
+    for (const [key, bucket] of ipBuckets.entries()) {
+      if (bucket.resetAt <= now) ipBuckets.delete(key);
+    }
+  }
+
+  const existing = ipBuckets.get(ip);
+  if (!existing || existing.resetAt <= now) {
+    ipBuckets.set(ip, { count: 1, resetAt: now + RATE_WINDOW_MS });
+    return { allowed: true, retryAfterSec: 0 };
+  }
+
+  if (existing.count >= RATE_MAX_REQUESTS) {
+    return {
+      allowed: false,
+      retryAfterSec: Math.max(1, Math.ceil((existing.resetAt - now) / 1000)),
+    };
+  }
+
+  existing.count += 1;
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+function resolveCorsOrigin(request: Request, env: Env): string | null {
+  const origin = request.headers.get('Origin');
+  if (!origin) return '*';
+  const raw = env.ALLOWED_ORIGINS || 'https://gumarcatto.github.io,http://localhost:5173,http://localhost:4173';
+  const allowed = raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (allowed.includes('*')) return '*';
+  if (allowed.includes(origin)) return origin;
+  return null;
+}
+
+function corsHeaders(allowedOrigin: string | null): Record<string, string> {
+  return {
+    'Access-Control-Allow-Origin': allowedOrigin ?? 'https://gumarcatto.github.io',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
+  };
+}
+
+function jsonResponse(
+  body: unknown,
+  status: number,
+  allowedOrigin: string | null,
+  extraHeaders: Record<string, string> = {},
+): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      ...corsHeaders(allowedOrigin),
+      ...extraHeaders,
+    },
+  });
+}
+
+async function callGemini(
+  apiKey: string,
+  systemPrompt: string,
+  userPrompt: string,
+  jsonMode: boolean,
+): Promise<{ text: string; provider: string }> {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
+    apiKey,
+  )}`;
+
+  const payload: Record<string, unknown> = {
+    system_instruction: {
+      parts: [{ text: systemPrompt }],
+    },
+    contents: [
+      {
+        role: 'user',
+        parts: [{ text: userPrompt }],
+      },
+    ],
+    generationConfig: {
+      temperature: jsonMode ? 0.45 : 0.75,
+      maxOutputTokens: jsonMode ? 900 : 1800,
+      ...(jsonMode ? { responseMimeType: 'application/json' } : {}),
+    },
+  };
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 200)}`);
+  }
+
+  const data = (await res.json()) as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+  if (!text) {
+    throw new Error('Gemini returned empty text.');
+  }
+
+  return { text, provider: 'gemini-2.5-flash' };
+}
+
+async function callGroq(
+  apiKey: string,
+  systemPrompt: string,
+  userPrompt: string,
+  jsonMode: boolean,
+): Promise<{ text: string; provider: string }> {
+  const payload: Record<string, unknown> = {
+    model: 'llama-3.3-70b-versatile',
+    messages: [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: userPrompt },
+    ],
+    temperature: jsonMode ? 0.45 : 0.75,
+    max_tokens: jsonMode ? 900 : 1800,
+    ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
+  };
+
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Groq HTTP ${res.status}: ${errText.slice(0, 200)}`);
+  }
+
+  const data = (await res.json()) as {
+    choices?: Array<{ message?: { content?: string } }>;
+  };
+
+  const text = data.choices?.[0]?.message?.content?.trim();
+  if (!text) {
+    throw new Error('Groq returned empty text.');
+  }
+
+  return { text, provider: 'groq-llama-3.3-70b' };
+}
+
+async function generateWithFallback(
+  env: Env,
+  systemPrompt: string,
+  userPrompt: string,
+  jsonMode: boolean,
+): Promise<{ text: string; provider: string }> {
+  const geminiKey = env.GEMINI_API_KEY?.trim();
+  const groqKey = env.GROQ_API_KEY?.trim();
+
+  if (!geminiKey && !groqKey) {
+    throw new Error('Nenhuma chave de IA configurada no Worker (GEMINI_API_KEY ou GROQ_API_KEY).');
+  }
+
+  const errors: string[] = [];
+
+  if (geminiKey) {
+    try {
+      return await callGemini(geminiKey, systemPrompt, userPrompt, jsonMode);
+    } catch (err) {
+      errors.push(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  if (groqKey) {
+    try {
+      return await callGroq(groqKey, systemPrompt, userPrompt, jsonMode);
+    } catch (err) {
+      errors.push(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  throw new Error(`Provedores de IA indisponíveis no momento: ${errors.join(' | ')}`);
+}
+
+const VALID_SPREAD_IDS = new Set([
+  'free',
+  'three-cards',
+  'peladan',
+  'aphrodite',
+  'horseshoe',
+  'celtic-cross',
+]);
+
+function extractJsonObject(raw: string): Record<string, unknown> | null {
+  const cleaned = raw
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+
+  try {
+    return JSON.parse(cleaned) as Record<string, unknown>;
+  } catch {
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start >= 0 && end > start) {
+      try {
+        return JSON.parse(cleaned.slice(start, end + 1)) as Record<string, unknown>;
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+}
+
+function buildFallbackPlan(question: string) {
+  return {
+    spreadId: 'three-cards',
+    spreadName: 'Três Cartas',
+    cardCount: 3,
+    deckRecommendation: 'all',
+    rationale: `Para responder com clareza à sua questão ("${question.slice(0, 90)}"), uma tiragem de 3 cartas equilibra contexto atual, ponto de atenção e tendência imediata.`,
+    positions: [
+      { label: 'Contexto / Base', hint: 'O que sustenta ou originou a situação.' },
+      { label: 'Momento Atual', hint: 'O núcleo vivo da questão agora.' },
+      { label: 'Tendência / Conselho', hint: 'Desdobramento provável e postura recomendada.' },
+    ],
+  };
+}
+
+function sanitizePlan(rawObj: Record<string, unknown> | null, question: string) {
+  if (!rawObj) return buildFallbackPlan(question);
+
+  const spreadIdRaw = typeof rawObj.spreadId === 'string' ? rawObj.spreadId.trim() : 'three-cards';
+  const spreadId = VALID_SPREAD_IDS.has(spreadIdRaw) ? spreadIdRaw : 'three-cards';
+
+  const fixedCountMap: Record<string, number> = {
+    'three-cards': 3,
+    peladan: 5,
+    aphrodite: 7,
+    horseshoe: 7,
+    'celtic-cross': 10,
+  };
+
+  let cardCount =
+    fixedCountMap[spreadId] ??
+    (typeof rawObj.cardCount === 'number' && Number.isFinite(rawObj.cardCount)
+      ? Math.round(rawObj.cardCount)
+      : 3);
+  cardCount = Math.max(1, Math.min(10, cardCount));
+
+  const deckRecommendation = rawObj.deckRecommendation === 'major' ? 'major' : 'all';
+
+  const spreadName =
+    typeof rawObj.spreadName === 'string' && rawObj.spreadName.trim()
+      ? rawObj.spreadName.trim().slice(0, 60)
+      : `Tiragem (${cardCount} cartas)`;
+
+  const rationale =
+    typeof rawObj.rationale === 'string' && rawObj.rationale.trim()
+      ? rawObj.rationale.trim().slice(0, 420)
+      : 'Tiragem escolhida para equilibrar clareza prática e profundidade simbólica diante da pergunta.';
+
+  const rawPositions = Array.isArray(rawObj.positions) ? rawObj.positions : [];
+  const positions: Array<{ label: string; hint: string }> = [];
+
+  for (let i = 0; i < cardCount; i++) {
+    const entry = rawPositions[i] as SpreadPositionInput | undefined;
+    const label =
+      typeof entry?.label === 'string' && entry.label.trim()
+        ? entry.label.trim().slice(0, 48)
+        : `Posição ${i + 1}`;
+    const hint =
+      typeof entry?.hint === 'string' && entry.hint.trim()
+        ? entry.hint.trim().slice(0, 140)
+        : 'Aspecto simbólico desta casa na tiragem.';
+    positions.push({ label, hint });
+  }
+
+  return {
+    spreadId,
+    spreadName,
+    cardCount,
+    deckRecommendation,
+    rationale,
+    positions,
+  };
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const allowedOrigin = resolveCorsOrigin(request, env);
+
+    if (request.method === 'OPTIONS') {
+      return new Response(null, {
+        status: 204,
+        headers: corsHeaders(allowedOrigin),
+      });
+    }
+
+    if (allowedOrigin === null) {
+      return jsonResponse({ error: 'Origem não autorizada.' }, 403, '*');
+    }
+
+    const url = new URL(request.url);
+
+    if (url.pathname === '/api/health' && request.method === 'GET') {
+      return jsonResponse(
+        {
+          ok: true,
+          providers: {
+            gemini: Boolean(env.GEMINI_API_KEY?.trim()),
+            groq: Boolean(env.GROQ_API_KEY?.trim()),
+          },
+        },
+        200,
+        allowedOrigin,
+      );
+    }
+
+    if (request.method !== 'POST') {
+      return jsonResponse({ error: 'Rota ou método não suportado.' }, 405, allowedOrigin);
+    }
+
+    const clientIp = request.headers.get('CF-Connecting-IP') || 'unknown';
+    const rate = checkRateLimit(clientIp);
+    if (!rate.allowed) {
+      return jsonResponse(
+        { error: 'Limite temporário de consultas atingido. Aguarde alguns minutos.' },
+        429,
+        allowedOrigin,
+        { 'Retry-After': String(rate.retryAfterSec) },
+      );
+    }
+
+    if (url.pathname === '/api/plan-spread') {
+      let body: PlanSpreadRequest;
+      try {
+        body = (await request.json()) as PlanSpreadRequest;
+      } catch {
+        return jsonResponse({ error: 'JSON inválido.' }, 400, allowedOrigin);
+      }
+
+      const question = typeof body.question === 'string' ? body.question.trim() : '';
+      if (!question || question.length < 3) {
+        return jsonResponse({ error: 'Digite uma pergunta com pelo menos 3 caracteres.' }, 400, allowedOrigin);
+      }
+      if (question.length > 600) {
+        return jsonResponse({ error: 'A pergunta deve ter no máximo 600 caracteres.' }, 400, allowedOrigin);
+      }
+
+      const systemPrompt = [
+        'Você é um cartomante profissional experiente usando o baralho Rider-Waite-Smith (78 cartas).',
+        'Sua tarefa agora é APENAS decidir o método de tiragem e quantas cartas tirar para a pergunta do consulente.',
+        'Responda ESTRITAMENTE com um objeto JSON válido (sem texto antes ou depois) no formato:',
+        '{',
+        '  "spreadId": "free" | "three-cards" | "peladan" | "aphrodite" | "horseshoe" | "celtic-cross",',
+        '  "spreadName": string,',
+        '  "cardCount": number (1 a 10),',
+        '  "deckRecommendation": "all" | "major",',
+        '  "rationale": string (em português do Brasil, 1 a 2 frases explicando ao consulente por que essa tiragem foi escolhida),',
+        '  "positions": [{ "label": string, "hint": string }] (exatamente cardCount itens em português)',
+        '}',
+        'Regras:',
+        '- Perguntas simples, diretas ou conselho do dia: 1 a 3 cartas ("free" com 1 ou "three-cards" com 3).',
+        '- Decisões práticas, dilemas ou prós/contras: "peladan" (5 cartas).',
+        '- Relacionamentos/amor entre duas pessoas: "aphrodite" (7 cartas).',
+        '- Evolução prática de trabalho/projetos: "horseshoe" (7 cartas).',
+        '- Questões profundas, complexas ou panorâmicas: "celtic-cross" (10 cartas).',
+      ].join('\n');
+
+      const userPrompt = [
+        `Pergunta do consulente: "${question}"`,
+        `Cartas invertidas habilitadas na mesa: ${body.allowReversals ? 'Sim' : 'Não'}`,
+      ].join('\n');
+
+      try {
+        const ai = await generateWithFallback(env, systemPrompt, userPrompt, true);
+        const parsed = extractJsonObject(ai.text);
+        const plan = sanitizePlan(parsed, question);
+        return jsonResponse({ ...plan, provider: ai.provider }, 200, allowedOrigin);
+      } catch (err) {
+        return jsonResponse(
+          { error: err instanceof Error ? err.message : 'Erro ao planejar tiragem com a IA.' },
+          502,
+          allowedOrigin,
+        );
+      }
+    }
+
+    if (url.pathname === '/api/interpret') {
+      let body: InterpretRequest;
+      try {
+        body = (await request.json()) as InterpretRequest;
+      } catch {
+        return jsonResponse({ error: 'JSON inválido.' }, 400, allowedOrigin);
+      }
+
+      const question = typeof body.question === 'string' ? body.question.trim() : '';
+      const cards = Array.isArray(body.cards) ? body.cards : [];
+      if (!question || cards.length === 0 || cards.length > 15) {
+        return jsonResponse({ error: 'Dados insuficientes para interpretação.' }, 400, allowedOrigin);
+      }
+
+      const systemPrompt = [
+        'Você é um cartomante profissional de Tarot Rider-Waite-Smith, empático, lúcido e objetivo.',
+        'Interprete a tiragem conectando as cartas entre si (não apenas listando verbetes soltos), considerando a pergunta real, as posições da mesa e se alguma carta saiu invertida.',
+        'Evite fatalismo ou determinismo absoluto (nunca faça diagnósticos médicos, promessas jurídicas ou previsões absolutas de morte/tragédia).',
+        'Escreva em português do Brasil usando exatamente estas 3 seções em Markdown simples:',
+        '## Visão Geral',
+        '(síntese de 1 parágrafo ligando a energia dominante à pergunta)',
+        '## Leitura das Cartas',
+        '(tópicos com `- **Posição — Carta**: interpretação conectada ao contexto`)',
+        '## Conselho Prático',
+        '(orientação clara, realista e acionável em 1 parágrafo)',
+      ].join('\n');
+
+      const cardsLines = cards.map((c, idx) => {
+        const rev = c.isReversed ? 'INVERTIDA' : 'Em pé (Normal)';
+        const meta = [c.element, c.astrology].filter(Boolean).join(', ');
+        const kw = Array.isArray(c.keywords) && c.keywords.length > 0 ? ` | Palavras-chave: ${c.keywords.join(', ')}` : '';
+        return `${idx + 1}. [${c.positionLabel}] (${c.positionHint || ''}) -> ${c.name} (${rev})${meta ? ` [${meta}]` : ''}${kw}${
+          c.meaning ? ` | Base tradicional: ${c.meaning}` : ''
+        }`;
+      });
+
+      const bottomLine = body.bottomCard
+        ? `Fundo do Maço (energia de base oculta): ${body.bottomCard.name} (${
+            body.bottomCard.isReversed ? 'Invertida' : 'Em pé'
+          })`
+        : '';
+
+      const userPrompt = [
+        `Pergunta do consulente: "${question}"`,
+        `Método aplicado: ${body.spreadName || 'Tiragem Personalizada'}`,
+        body.rationale ? `Motivo da escolha: ${body.rationale}` : '',
+        '',
+        'Cartas sorteadas fisicamente:',
+        ...cardsLines,
+        bottomLine,
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      try {
+        const ai = await generateWithFallback(env, systemPrompt, userPrompt, false);
+        return jsonResponse({ reading: ai.text, provider: ai.provider }, 200, allowedOrigin);
+      } catch (err) {
+        return jsonResponse(
+          { error: err instanceof Error ? err.message : 'Erro ao gerar interpretação com a IA.' },
+          502,
+          allowedOrigin,
+        );
+      }
+    }
+
+    return jsonResponse({ error: 'Rota não encontrada.' }, 404, allowedOrigin);
+  },
+};
