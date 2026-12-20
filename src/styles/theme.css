@@ -1690,3 +1690,15 @@ button {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ================= SPRINT 3: OFFLINE BANNER ================= */
+.oracle-offline-banner {
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  background: rgba(201, 168, 106, 0.08);
+  border: 1px solid rgba(201, 168, 106, 0.36);
+  color: #e6dac3;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  overflow-wrap: break-word;
+}

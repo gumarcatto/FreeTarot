@@ -7,6 +7,7 @@ import {
   type DrawnCard,
   type PhysicalCard,
 } from '../engine/physicalDeck';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { vibrateDraw, vibrateTap } from '../utils/haptics';
 import {
   checkOracleHealth,
@@ -143,6 +144,7 @@ export function OracleConsultant({
     active?.abort();
   };
 
+  const isOnline = useOnlineStatus();
   const isConnected = apiUrl.length > 0;
   const deckModeLabel = plan
     ? `${plan.deckRecommendation === 'major' ? 'Apenas Maiores (22)' : 'Baralho Completo (78)'}${
@@ -150,8 +152,19 @@ export function OracleConsultant({
       }`
     : '';
 
+  const offlineBanner = !isOnline ? (
+    <div className="oracle-offline-banner" role="status" aria-live="polite">
+      Sem conexão no momento — o Cartomante IA requer internet. A Mesa Profissional e o Baralho
+      (78) continuam 100% offline.
+    </div>
+  ) : null;
+
   const handleConnectWorker = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isOnline) {
+      onNotify('Sem conexão — conecte-se à internet para validar o Worker');
+      return;
+    }
     const cleaned = normalizeApiBaseUrl(urlDraft);
     if (!cleaned) {
       onNotify('Cole a URL do Cloudflare Worker primeiro');
@@ -239,6 +252,10 @@ export function OracleConsultant({
   };
 
   const handleConsult = async () => {
+    if (!isOnline) {
+      onNotify('Sem conexão — conecte-se à internet para consultar a IA');
+      return;
+    }
     const trimmed = question.trim();
     if (trimmed.length < 3) {
       onNotify('Escreva uma pergunta com pelo menos 3 caracteres');
@@ -319,6 +336,10 @@ export function OracleConsultant({
   };
 
   const handleReinterpretSameCards = async () => {
+    if (!isOnline) {
+      onNotify('Sem conexão — conecte-se à internet para reinterpretar as cartas');
+      return;
+    }
     const trimmed = question.trim();
     if (!plan || drawnCards.length === 0 || !trimmed) return;
     vibrateTap();
@@ -352,6 +373,7 @@ export function OracleConsultant({
   if (!isConnected) {
     return (
       <section className="panel" aria-label="Configurar Cartomante IA">
+        {offlineBanner}
         <div className="section-header">
           <span className="section-label">Cartomante IA · Proxy Gratuito</span>
         </div>
@@ -374,7 +396,7 @@ export function OracleConsultant({
             onChange={(e) => setUrlDraft(e.target.value)}
             required
           />
-          <button type="submit" className="action-btn primary" disabled={isTestingConn}>
+          <button type="submit" className="action-btn primary" disabled={isTestingConn || !isOnline}>
             {isTestingConn ? 'Verificando conexão…' : 'Conectar Cartomante na Sessão'}
           </button>
         </form>
@@ -384,6 +406,7 @@ export function OracleConsultant({
 
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 14 }} aria-label="Cartomante IA">
+      {offlineBanner}
       <div className="panel">
         <div className="section-header">
           <span className="section-label">Sua Pergunta ao Cartomante</span>
@@ -452,7 +475,7 @@ export function OracleConsultant({
         <button
           type="button"
           className="shuffle-btn"
-          disabled={phase === 'planning' || phase === 'interpreting'}
+          disabled={phase === 'planning' || phase === 'interpreting' || !isOnline}
           onClick={handleConsult}
         >
           <span className="shuffle-btn-main">
@@ -469,7 +492,9 @@ export function OracleConsultant({
               ? 'O cartomante está escolhendo quantas cartas tirar'
               : phase === 'interpreting'
                 ? 'Conectando os arcanos sorteados à sua questão'
-                : 'Embaralha o maço físico e interpreta a tiragem'}
+                : !isOnline
+                  ? 'Conecte-se à internet para consultar a IA'
+                  : 'Embaralha o maço físico e interpreta a tiragem'}
           </span>
         </button>
       </div>
@@ -518,11 +543,21 @@ export function OracleConsultant({
           <p style={{ margin: 0, fontSize: '0.8rem', color: '#f2c8c8' }}>{errorMsg}</p>
           <div className="table-actions">
             {drawnCards.length > 0 && plan && (
-              <button type="button" className="action-btn primary" onClick={handleReinterpretSameCards}>
+              <button
+                type="button"
+                className="action-btn primary"
+                disabled={!isOnline}
+                onClick={handleReinterpretSameCards}
+              >
                 Reinterpretar Mesmas Cartas
               </button>
             )}
-            <button type="button" className="action-btn" onClick={handleConsult}>
+            <button
+              type="button"
+              className="action-btn"
+              disabled={!isOnline}
+              onClick={handleConsult}
+            >
               Tentar Novamente
             </button>
           </div>
@@ -590,7 +625,12 @@ export function OracleConsultant({
             As cartas já sorteadas foram preservadas na mesa.
           </p>
           <div className="table-actions" style={{ marginTop: 0 }}>
-            <button type="button" className="action-btn primary" onClick={handleReinterpretSameCards}>
+            <button
+              type="button"
+              className="action-btn primary"
+              disabled={!isOnline}
+              onClick={handleReinterpretSameCards}
+            >
               Reinterpretar Mesmas Cartas
             </button>
             <button type="button" className="action-btn" onClick={handleReset}>
@@ -625,6 +665,7 @@ export function OracleConsultant({
             <button
               type="button"
               className="action-btn full-span"
+              disabled={!isOnline}
               onClick={handleReinterpretSameCards}
               title="Reinicia apenas a interpretação da IA mantendo exatamente as mesmas cartas na mesa"
             >

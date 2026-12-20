@@ -1,4 +1,4 @@
-const CACHE_NAME = 'freetarot-rws-v3';
+const CACHE_NAME = 'freetarot-rws-v4';
 const CDN_PUBLIC_BASE = 'https://cdn.jsdelivr.net/gh/gumarcatto/FreeTarot@main/public/';
 
 const SHELL_ASSETS = [
@@ -7,6 +7,8 @@ const SHELL_ASSETS = [
   './cards/card-back.svg',
   './icons/icon-192.svg',
   './icons/icon-512.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
 ];
 
 const CARD_ASSETS = (() => {

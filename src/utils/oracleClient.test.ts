@@ -3,6 +3,8 @@ import { TAROT_BY_ID } from '../data/tarotDeck';
 import {
   formatOracleConsultationText,
   isAbortError,
+  mapOracleSpreadToLayout,
+  normalizeApiBaseUrl,
   normalizeSpreadPlan,
   requestInterpretation,
   requestSpreadPlan,
@@ -198,5 +200,71 @@ describe('Oracle Client (Cartomante IA)', () => {
         signal: controller.signal,
       }),
     );
+  });
+
+  it('normaliza URL base removendo espaços e barras finais', () => {
+    expect(normalizeApiBaseUrl('  https://oracle.example.com///  ')).toBe(
+      'https://oracle.example.com',
+    );
+    expect(normalizeApiBaseUrl('')).toBe('');
+  });
+
+  it('mapeia spreadId do Oráculo para layout visual correspondente', () => {
+    expect(mapOracleSpreadToLayout('free')).toBe('grid');
+    expect(mapOracleSpreadToLayout('three-cards')).toBe('three-cards');
+    expect(mapOracleSpreadToLayout('peladan')).toBe('peladan');
+    expect(mapOracleSpreadToLayout('aphrodite')).toBe('aphrodite');
+    expect(mapOracleSpreadToLayout('horseshoe')).toBe('horseshoe');
+    expect(mapOracleSpreadToLayout('celtic-cross')).toBe('celtic-cross');
+  });
+
+  it('força 10 cartas para celtic-cross e trunca strings longas no plano', () => {
+    const plan = normalizeSpreadPlan({
+      spreadId: 'celtic-cross',
+      cardCount: 2,
+      spreadName: 'X'.repeat(120),
+      rationale: 'R'.repeat(600),
+      positions: [
+        { label: 'L'.repeat(90), hint: 'H'.repeat(240) },
+      ],
+    });
+
+    expect(plan.spreadId).toBe('celtic-cross');
+    expect(plan.cardCount).toBe(10);
+    expect(plan.positions).toHaveLength(10);
+    expect(plan.spreadName.length).toBe(64);
+    expect(plan.rationale.length).toBe(480);
+    expect(plan.positions[0].label.length).toBe(50);
+    expect(plan.positions[0].hint.length).toBe(150);
+  });
+
+  it('formata texto da consulta sem linha de fundo do maço quando bottomCard é null', () => {
+    const plan: OracleSpreadPlan = {
+      spreadId: 'free',
+      spreadName: 'Uma Carta',
+      cardCount: 1,
+      deckRecommendation: 'major',
+      rationale: 'Foco direto.',
+      positions: [{ label: 'Conselho', hint: 'Orientação do dia' }],
+    };
+
+    const text = formatOracleConsultationText({
+      question: 'Qual o foco de hoje?',
+      plan,
+      drawnCards: [
+        {
+          card: TAROT_BY_ID.get(1)!,
+          isReversed: false,
+          isRevealed: true,
+          positionIndex: 0,
+          positionLabel: 'Conselho',
+        },
+      ],
+      bottomCard: null,
+      reading: 'Mantenha iniciativa clara.',
+    });
+
+    expect(text).toContain('Conselho: O Mago');
+    expect(text).not.toContain('Fundo do Maço:');
   });
 });
