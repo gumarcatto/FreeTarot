@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useModalBehavior } from '../hooks/useModalBehavior';
 import {
   formatReadingText,
   renderSpreadToPngBlob,
@@ -12,8 +13,9 @@ interface ExportModalProps {
 }
 
 export function ExportModal({ payload, onNotify, onClose }: ExportModalProps) {
+  useModalBehavior(onClose);
   const [isRendering, setIsRendering] = useState(false);
-  const textSummary = formatReadingText(payload);
+  const textSummary = payload.customSummaryText ?? formatReadingText(payload);
 
   const handleCopyText = async () => {
     try {

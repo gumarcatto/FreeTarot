@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import {
   drawCards,
   filterDeck,
@@ -12,6 +12,7 @@ import {
   checkOracleHealth,
   DEFAULT_ORACLE_API_URL,
   formatOracleConsultationText,
+  isAbortError,
   mapOracleSpreadToLayout,
   normalizeApiBaseUrl,
   requestInterpretation,
@@ -20,6 +21,7 @@ import {
 } from '../utils/oracleClient';
 import { playCardSound } from '../utils/sound';
 import { CardImage } from './CardImage';
+import { ExportModal } from './ExportModal';
 import { SpreadLayoutGrid } from './SpreadLayoutGrid';
 
 interface OracleConsultantProps {
@@ -123,8 +125,29 @@ export function OracleConsultant({
   const [readingText, setReadingText] = useState('');
   const [providerUsed, setProviderUsed] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [showExportModal, setShowExportModal] = useState(false);
+
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+      abortControllerRef.current = null;
+    };
+  }, []);
+
+  const abortActiveRequest = () => {
+    const active = abortControllerRef.current;
+    abortControllerRef.current = null;
+    active?.abort();
+  };
 
   const isConnected = apiUrl.length > 0;
+  const deckModeLabel = plan
+    ? `${plan.deckRecommendation === 'major' ? 'Apenas Maiores (22)' : 'Baralho Completo (78)'}${
+        allowReversals ? ' · Com Invertidas' : ' · Só em Pé'
+      }`
+    : '';
 
   const handleConnectWorker = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -158,42 +181,59 @@ export function OracleConsultant({
     chosenPlan: OracleSpreadPlan,
     drawn: DrawnCard[],
     peekedBottom: DrawnCard | null,
+    controller: AbortController,
   ) => {
+    if (abortControllerRef.current !== controller || controller.signal.aborted) return;
+
     setPhase('interpreting');
     setReadingText('');
     setProviderUsed(null);
     setErrorMsg(null);
+    setShowExportModal(false);
 
     try {
-      const interp = await requestInterpretation(apiUrl, {
-        question: trimmedQuestion,
-        spreadName: chosenPlan.spreadName,
-        rationale: chosenPlan.rationale,
-        cards: drawn.map((d) => ({
-          positionLabel: d.positionLabel,
-          positionHint: d.positionHint,
-          name: d.card.name,
-          englishName: d.card.englishName,
-          isReversed: d.isReversed,
-          element: d.card.element,
-          astrology: d.card.astrology,
-          keywords: d.isReversed ? d.card.keywordsReversed : d.card.keywordsUpright,
-          meaning: d.isReversed ? d.card.meaningReversed : d.card.meaningUpright,
-        })),
-        bottomCard: peekedBottom
-          ? {
-              name: peekedBottom.card.name,
-              isReversed: peekedBottom.isReversed,
-            }
-          : null,
-      });
+      const interp = await requestInterpretation(
+        apiUrl,
+        {
+          question: trimmedQuestion,
+          spreadName: chosenPlan.spreadName,
+          rationale: chosenPlan.rationale,
+          cards: drawn.map((d) => ({
+            positionLabel: d.positionLabel,
+            positionHint: d.positionHint,
+            name: d.card.name,
+            englishName: d.card.englishName,
+            isReversed: d.isReversed,
+            element: d.card.element,
+            astrology: d.card.astrology,
+            keywords: d.isReversed ? d.card.keywordsReversed : d.card.keywordsUpright,
+            meaning: d.isReversed ? d.card.meaningReversed : d.card.meaningUpright,
+          })),
+          bottomCard: peekedBottom
+            ? {
+                name: peekedBottom.card.name,
+                isReversed: peekedBottom.isReversed,
+              }
+            : null,
+        },
+        { signal: controller.signal },
+      );
+
+      if (abortControllerRef.current !== controller || controller.signal.aborted) return;
 
       setReadingText(interp.reading);
       setProviderUsed(interp.provider ?? chosenPlan.provider ?? null);
       setPhase('done');
     } catch (err) {
+      if (isAbortError(err) || controller.signal.aborted || abortControllerRef.current !== controller) {
+        return;
+      }
       setErrorMsg(err instanceof Error ? err.message : 'Erro inesperado ao consultar o Cartomante.');
       setPhase('error');
+    } finally {
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+      }
     }
   };
 
@@ -209,6 +249,10 @@ export function OracleConsultant({
     }
 
     vibrateTap();
+    abortActiveRequest();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setPhase('planning');
     setPlan(null);
     setDrawnCards([]);
@@ -216,12 +260,20 @@ export function OracleConsultant({
     setReadingText('');
     setProviderUsed(null);
     setErrorMsg(null);
+    setShowExportModal(false);
 
     try {
-      const chosenPlan = await requestSpreadPlan(apiUrl, {
-        question: trimmed,
-        allowReversals,
-      });
+      const chosenPlan = await requestSpreadPlan(
+        apiUrl,
+        {
+          question: trimmed,
+          allowReversals,
+        },
+        { signal: controller.signal },
+      );
+
+      if (abortControllerRef.current !== controller || controller.signal.aborted) return;
+
       setPlan(chosenPlan);
 
       // Shuffle physical stack realistically and draw exact cards required by the AI plan
@@ -251,10 +303,17 @@ export function OracleConsultant({
       setDrawnCards(drawn);
       setBottomCard(peekedBottom);
 
-      await runInterpretation(trimmed, chosenPlan, drawn, peekedBottom);
+      await runInterpretation(trimmed, chosenPlan, drawn, peekedBottom, controller);
     } catch (err) {
+      if (isAbortError(err) || controller.signal.aborted || abortControllerRef.current !== controller) {
+        return;
+      }
       setErrorMsg(err instanceof Error ? err.message : 'Erro inesperado ao consultar o Cartomante.');
       setPhase('error');
+    } finally {
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+      }
     }
   };
 
@@ -262,28 +321,23 @@ export function OracleConsultant({
     const trimmed = question.trim();
     if (!plan || drawnCards.length === 0 || !trimmed) return;
     vibrateTap();
-    await runInterpretation(trimmed, plan, drawnCards, bottomCard);
+    abortActiveRequest();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    await runInterpretation(trimmed, plan, drawnCards, bottomCard, controller);
   };
 
-  const handleCopyConsultation = async () => {
-    if (!plan || !readingText) return;
-    const formatted = formatOracleConsultationText({
-      question,
-      plan,
-      drawnCards,
-      bottomCard,
-      reading: readingText,
-    });
-    try {
-      await navigator.clipboard.writeText(formatted);
-      onNotify('Consulta completa copiada');
-    } catch {
-      onNotify('Não foi possível copiar automaticamente');
-    }
+  const handleCancel = () => {
+    vibrateTap();
+    abortActiveRequest();
+    setPhase('idle');
+    setErrorMsg(null);
+    onNotify('Consulta cancelada');
   };
 
   const handleReset = () => {
     vibrateTap();
+    abortActiveRequest();
     setPhase('idle');
     setPlan(null);
     setDrawnCards([]);
@@ -291,6 +345,7 @@ export function OracleConsultant({
     setReadingText('');
     setProviderUsed(null);
     setErrorMsg(null);
+    setShowExportModal(false);
   };
 
   if (!isConnected) {
@@ -360,7 +415,7 @@ export function OracleConsultant({
           <span>{question.length}/600</span>
         </div>
 
-        {phase === 'idle' && (
+        {phase === 'idle' && drawnCards.length === 0 && (
           <div className="oracle-examples">
             {EXAMPLE_QUESTIONS.map((ex) => (
               <button
@@ -417,6 +472,44 @@ export function OracleConsultant({
           </span>
         </button>
       </div>
+
+      {(phase === 'planning' || phase === 'interpreting') && (
+        <div
+          className="panel oracle-progress"
+          role="status"
+          aria-live="polite"
+          aria-label="Progresso da consulta"
+        >
+          <ol className="oracle-stepper">
+            <li
+              className={`oracle-step ${phase === 'planning' ? 'active' : 'done'}`}
+              aria-current={phase === 'planning' ? 'step' : undefined}
+            >
+              <span className="oracle-step-dot" aria-hidden="true" />
+              <span>1. Plano</span>
+            </li>
+            <li className={`oracle-step${phase === 'interpreting' ? ' done' : ''}`}>
+              <span className="oracle-step-dot" aria-hidden="true" />
+              <span>2. Sorteio</span>
+            </li>
+            <li
+              className={`oracle-step${phase === 'interpreting' ? ' active' : ''}`}
+              aria-current={phase === 'interpreting' ? 'step' : undefined}
+            >
+              <span className="oracle-step-dot" aria-hidden="true" />
+              <span>3. Leitura</span>
+            </li>
+          </ol>
+          <p className="oracle-progress-desc">
+            {phase === 'planning'
+              ? 'Escolhendo o método e a quantidade ideal de cartas para sua pergunta…'
+              : `Interpretando a combinação das ${drawnCards.length} ${drawnCards.length === 1 ? 'carta' : 'cartas'} sorteadas…`}
+          </p>
+          <button type="button" className="action-btn oracle-cancel-btn" onClick={handleCancel}>
+            Cancelar
+          </button>
+        </div>
+      )}
 
       {phase === 'error' && errorMsg && (
         <div className="panel" style={{ borderColor: 'rgba(196, 106, 106, 0.55)', background: 'var(--danger-soft)' }}>
@@ -488,14 +581,19 @@ export function OracleConsultant({
         </div>
       )}
 
-      {phase === 'interpreting' && (
-        <div className="panel oracle-loading">
-          <span className="section-label" style={{ color: 'var(--gold)' }}>
-            Leitura em andamento…
-          </span>
-          <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-            O cartomante está analisando a combinação das {drawnCards.length} cartas para responder à sua pergunta.
+      {phase === 'idle' && drawnCards.length > 0 && plan && (
+        <div className="panel" style={{ gap: 10 }}>
+          <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+            As cartas já sorteadas foram preservadas na mesa.
           </p>
+          <div className="table-actions" style={{ marginTop: 0 }}>
+            <button type="button" className="action-btn primary" onClick={handleReinterpretSameCards}>
+              Reinterpretar Mesmas Cartas
+            </button>
+            <button type="button" className="action-btn" onClick={handleReset}>
+              Nova Pergunta
+            </button>
+          </div>
         </div>
       )}
 
@@ -515,8 +613,8 @@ export function OracleConsultant({
           <div className="oracle-reading-body">{renderReadingBlocks(readingText)}</div>
 
           <div className="table-actions">
-            <button type="button" className="action-btn" onClick={handleCopyConsultation}>
-              Copiar Consulta
+            <button type="button" className="action-btn" onClick={() => setShowExportModal(true)}>
+              Exportar PNG / Texto
             </button>
             <button type="button" className="action-btn primary" onClick={handleReset}>
               Nova Pergunta
@@ -531,6 +629,29 @@ export function OracleConsultant({
             </button>
           </div>
         </article>
+      )}
+
+      {showExportModal && plan && readingText && (
+        <ExportModal
+          payload={{
+            question: question.trim(),
+            spreadTitle: plan.spreadName,
+            deckModeLabel,
+            significator: null,
+            clarifiers: [],
+            drawnCards,
+            bottomCard,
+            customSummaryText: formatOracleConsultationText({
+              question,
+              plan,
+              drawnCards,
+              bottomCard,
+              reading: readingText,
+            }),
+          }}
+          onNotify={onNotify}
+          onClose={() => setShowExportModal(false)}
+        />
       )}
     </section>
   );

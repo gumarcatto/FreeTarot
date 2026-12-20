@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import type { SpreadLayoutType } from '../data/spreads';
 import type { TarotCardData } from '../data/tarotDeck';
 import type { DrawnCard } from '../engine/physicalDeck';
+import { vibrateTap } from '../utils/haptics';
 import { CardImage } from './CardImage';
 import { SpreadLayoutGrid } from './SpreadLayoutGrid';
 import { TarotCardView } from './TarotCardView';
@@ -38,22 +40,37 @@ export function SpreadTable({
   onResetToSetup,
   onQuickRedraw,
 }: SpreadTableProps) {
+  const [isMirrored, setIsMirrored] = useState(false);
+
   const hasUnrevealed =
     drawnCards.some((c) => !c.isRevealed) || clarifiers.some((c) => !c.isRevealed);
 
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 14 }} aria-label="Mesa de tiragem">
       <div className="table-header">
-        <div>
+        <div className="table-header-meta">
           <h2 className="table-title">{spreadTitle}</h2>
           <p className="table-sub">
             {remainingCount} cartas no maço restante · Toque numa carta para{' '}
             {hasUnrevealed ? 'revelar ou consultar ficha' : 'ver ficha'}
           </p>
         </div>
-        <button type="button" className="text-link-btn" onClick={onResetToSetup}>
-          Configurar
-        </button>
+        <div className="table-header-actions">
+          <button
+            type="button"
+            className={`text-link-btn${isMirrored ? ' active' : ''}`}
+            aria-pressed={isMirrored}
+            onClick={() => {
+              vibrateTap();
+              setIsMirrored((prev) => !prev);
+            }}
+          >
+            {isMirrored ? 'Desespelhar' : 'Espelhar 180°'}
+          </button>
+          <button type="button" className="text-link-btn" onClick={onResetToSetup}>
+            Configurar
+          </button>
+        </div>
       </div>
 
       {significator && (
@@ -81,57 +98,63 @@ export function SpreadTable({
         </button>
       )}
 
-      {/* Main Spread Area */}
-      <SpreadLayoutGrid
-        layoutType={layoutType}
-        drawnCards={drawnCards}
-        onCardClick={(c) => onCardClick(c, 'main')}
-      />
+      {isMirrored && (
+        <p className="mirror-caption" role="status" aria-live="polite">
+          Mesa espelhada para o consulente
+        </p>
+      )}
 
-      {/* Clarifiers & Bottom of Deck */}
-      {(clarifiers.length > 0 || bottomCard) && (
+      {/* Main Spread Area & Clarifiers (mirrored together for the querent) */}
+      <div className={`spread-mirror-stage${isMirrored ? ' mirrored' : ''}`}>
+        <SpreadLayoutGrid
+          layoutType={layoutType}
+          drawnCards={drawnCards}
+          onCardClick={(c) => onCardClick(c, 'main')}
+        />
+
+        {clarifiers.length > 0 && (
+          <div className="extras-section">
+            <span className="section-label">Cartas Clarificadoras</span>
+            <div className="clarifiers-row">
+              {clarifiers.map((item) => (
+                <TarotCardView
+                  key={item.card.id}
+                  item={item}
+                  onCardClick={(c) => onCardClick(c, 'clarifier')}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Bottom of Deck (always stays upright for the reader) */}
+      {bottomCard && (
         <div className="extras-section">
-          {clarifiers.length > 0 && (
-            <>
-              <span className="section-label">Cartas Clarificadoras</span>
-              <div className="clarifiers-row">
-                {clarifiers.map((item) => (
-                  <TarotCardView
-                    key={item.card.id}
-                    item={item}
-                    onCardClick={(c) => onCardClick(c, 'clarifier')}
-                  />
-                ))}
-              </div>
-            </>
-          )}
-
-          {bottomCard && (
-            <button
-              type="button"
-              className="bottom-card-banner"
-              style={{ textAlign: 'left', width: '100%' }}
-              onClick={() => onCardClick(bottomCard, 'bottom')}
-            >
-              <CardImage
-                src={bottomCard.card.image}
-                alt={bottomCard.card.name}
-                className={`bottom-card-thumb${bottomCard.isReversed ? ' reversed' : ''}`}
-              />
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <span className="section-label" style={{ color: 'var(--gold)' }}>
-                  Fundo do Maço (Energia Oculta)
-                </span>
-                <span style={{ fontFamily: 'var(--font-serif)', fontSize: '1.08rem', fontWeight: 600 }}>
-                  {bottomCard.card.name}
-                  {bottomCard.isReversed ? ' (Invertida)' : ''}
-                </span>
-                <span style={{ fontSize: '0.73rem', color: 'var(--text-secondary)' }}>
-                  Toque para abrir a ficha desta carta
-                </span>
-              </div>
-            </button>
-          )}
+          <button
+            type="button"
+            className="bottom-card-banner"
+            style={{ textAlign: 'left', width: '100%' }}
+            onClick={() => onCardClick(bottomCard, 'bottom')}
+          >
+            <CardImage
+              src={bottomCard.card.image}
+              alt={bottomCard.card.name}
+              className={`bottom-card-thumb${bottomCard.isReversed ? ' reversed' : ''}`}
+            />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <span className="section-label" style={{ color: 'var(--gold)' }}>
+                Fundo do Maço (Energia Oculta)
+              </span>
+              <span style={{ fontFamily: 'var(--font-serif)', fontSize: '1.08rem', fontWeight: 600 }}>
+                {bottomCard.card.name}
+                {bottomCard.isReversed ? ' (Invertida)' : ''}
+              </span>
+              <span style={{ fontSize: '0.73rem', color: 'var(--text-secondary)' }}>
+                Toque para abrir a ficha desta carta
+              </span>
+            </div>
+          </button>
         </div>
       )}
 

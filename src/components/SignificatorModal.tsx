@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { TAROT_DECK, type TarotCardData } from '../data/tarotDeck';
+import { useModalBehavior } from '../hooks/useModalBehavior';
 import { CardImage } from './CardImage';
 
 interface SignificatorModalProps {
@@ -9,6 +10,7 @@ interface SignificatorModalProps {
 }
 
 export function SignificatorModal({ selectedId, onSelect, onClose }: SignificatorModalProps) {
+  useModalBehavior(onClose);
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState<'all' | 'major' | 'court'>('all');
 

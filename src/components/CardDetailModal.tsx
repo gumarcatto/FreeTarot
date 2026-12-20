@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { SUIT_LABELS } from '../data/tarotDeck';
 import type { DrawnCard } from '../engine/physicalDeck';
+import { useModalBehavior } from '../hooks/useModalBehavior';
 import { CardImage } from './CardImage';
 
 interface CardDetailModalProps {
@@ -9,6 +10,7 @@ interface CardDetailModalProps {
 }
 
 export function CardDetailModal({ item, onClose }: CardDetailModalProps) {
+  useModalBehavior(onClose);
   const [viewUprightTemp, setViewUprightTemp] = useState(false);
   const { card, isReversed, positionLabel, positionHint } = item;
 

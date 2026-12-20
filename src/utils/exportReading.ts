@@ -8,6 +8,8 @@ export interface ReadingExportPayload {
   drawnCards: DrawnCard[];
   clarifiers: DrawnCard[];
   bottomCard: DrawnCard | null;
+  question?: string;
+  customSummaryText?: string;
 }
 
 export function formatReadingText(payload: ReadingExportPayload): string {
@@ -23,6 +25,10 @@ export function formatReadingText(payload: ReadingExportPayload): string {
   const lines: string[] = [];
   lines.push(`*FreeTarot — ${payload.spreadTitle}*`);
   lines.push(`Data: ${dateStr} · Maço: ${payload.deckModeLabel}`);
+
+  if (payload.question?.trim()) {
+    lines.push(`Pergunta: ${payload.question.trim()}`);
+  }
 
   if (payload.significator) {
     lines.push(`Significador: ${payload.significator.name} (${payload.significator.numeral})`);
@@ -122,7 +128,9 @@ export async function renderSpreadToPngBlob(payload: ReadingExportPayload): Prom
   const gapX = 36;
   const gapY = 74;
   const padX = 56;
-  const headerH = payload.significator ? 190 : 140;
+  const trimmedQuestion = payload.question?.trim() ?? '';
+  const hasQuestion = trimmedQuestion.length > 0;
+  const headerH = 140 + (hasQuestion ? 42 : 0) + (payload.significator ? 50 : 0);
   const footerH = payload.bottomCard ? 120 : 80;
 
   const canvasW = Math.max(760, padX * 2 + cols * cardW + (cols - 1) * gapX);
@@ -159,10 +167,19 @@ export async function renderSpreadToPngBlob(payload: ReadingExportPayload): Prom
   ctx.font = '400 18px system-ui, -apple-system, sans-serif';
   ctx.fillText(`${nowStr} · ${payload.deckModeLabel}`, canvasW / 2, 106);
 
+  let metaY = 144;
+  if (hasQuestion) {
+    ctx.fillStyle = '#e5dccb';
+    ctx.font = 'italic 400 18px Georgia, "Times New Roman", serif';
+    const maxQuestionW = canvasW - padX * 2;
+    ctx.fillText(truncateText(ctx, `"${trimmedQuestion}"`, maxQuestionW), canvasW / 2, metaY);
+    metaY += 36;
+  }
+
   if (payload.significator) {
     ctx.fillStyle = '#d9cfbe';
     ctx.font = '500 18px system-ui, -apple-system, sans-serif';
-    ctx.fillText(`Significador: ${payload.significator.name}`, canvasW / 2, 144);
+    ctx.fillText(`Significador: ${payload.significator.name}`, canvasW / 2, metaY);
   }
 
   // Load images in parallel

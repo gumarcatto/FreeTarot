@@ -185,15 +185,22 @@ export async function checkOracleHealth(apiBaseUrl: string): Promise<OracleHealt
   return data;
 }
 
+export function isAbortError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  return (err as { name?: unknown }).name === 'AbortError';
+}
+
 export async function requestSpreadPlan(
   apiBaseUrl: string,
   params: { question: string; allowReversals: boolean },
+  options?: { signal?: AbortSignal },
 ): Promise<OracleSpreadPlan> {
   const base = normalizeApiBaseUrl(apiBaseUrl);
   const res = await fetch(`${base}/api/plan-spread`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params),
+    signal: options?.signal,
   });
 
   if (!res.ok) {
@@ -213,12 +220,14 @@ export async function requestInterpretation(
     cards: OracleCardInput[];
     bottomCard: { name: string; isReversed: boolean } | null;
   },
+  options?: { signal?: AbortSignal },
 ): Promise<OracleInterpretResponse> {
   const base = normalizeApiBaseUrl(apiBaseUrl);
   const res = await fetch(`${base}/api/interpret`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
+    signal: options?.signal,
   });
 
   if (!res.ok) {

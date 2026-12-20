@@ -1,12 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TAROT_BY_ID } from '../data/tarotDeck';
 import {
   formatOracleConsultationText,
+  isAbortError,
   normalizeSpreadPlan,
+  requestInterpretation,
+  requestSpreadPlan,
   type OracleSpreadPlan,
 } from './oracleClient';
 
 describe('Oracle Client (Cartomante IA)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
   it('normaliza plano válido mantendo método, quantidade e posições', () => {
     const plan = normalizeSpreadPlan({
       spreadId: 'peladan',
@@ -116,5 +122,81 @@ describe('Oracle Client (Cartomante IA)', () => {
     expect(text).toContain('A Roda da Fortuna (Invertida)');
     expect(text).toContain('Fundo do Maço: O Sol');
     expect(text).toContain('## Visão Geral');
+  });
+
+  it('identifica erros AbortError corretamente em isAbortError', () => {
+    const abortErr = new DOMException('Aborted', 'AbortError');
+    const plainAbortObj = { name: 'AbortError' };
+    expect(isAbortError(abortErr)).toBe(true);
+    expect(isAbortError(plainAbortObj)).toBe(true);
+    expect(isAbortError(new Error('Network fail'))).toBe(false);
+    expect(isAbortError(null)).toBe(false);
+    expect(isAbortError('AbortError')).toBe(false);
+  });
+
+  it('repassa AbortSignal ao fetch em requestSpreadPlan e requestInterpretation', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            spreadId: 'three-cards',
+            spreadName: 'Três Cartas',
+            cardCount: 3,
+            deckRecommendation: 'all',
+            rationale: 'Leitura objetiva.',
+            positions: [
+              { label: 'Passado', hint: 'Raiz' },
+              { label: 'Presente', hint: 'Agora' },
+              { label: 'Futuro', hint: 'Tendência' },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ reading: 'Interpretação mockada.', provider: 'gemini' }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+
+    const controller = new AbortController();
+
+    await requestSpreadPlan(
+      'https://worker.example.com/',
+      { question: 'Qual o conselho?', allowReversals: true },
+      { signal: controller.signal },
+    );
+
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      1,
+      'https://worker.example.com/api/plan-spread',
+      expect.objectContaining({
+        method: 'POST',
+        signal: controller.signal,
+      }),
+    );
+
+    await requestInterpretation(
+      'https://worker.example.com/',
+      {
+        question: 'Qual o conselho?',
+        spreadName: 'Três Cartas',
+        rationale: 'Leitura objetiva.',
+        cards: [],
+        bottomCard: null,
+      },
+      { signal: controller.signal },
+    );
+
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      2,
+      'https://worker.example.com/api/interpret',
+      expect.objectContaining({
+        method: 'POST',
+        signal: controller.signal,
+      }),
+    );
   });
 });

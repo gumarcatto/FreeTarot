@@ -171,6 +171,11 @@ button {
   white-space: nowrap;
 }
 
+.text-link-btn.active {
+  background: rgba(201, 168, 106, 0.2);
+  border-color: var(--gold);
+}
+
 .text-link-btn:active {
   transform: scale(0.97);
 }
@@ -520,7 +525,53 @@ button {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+
+.table-header-meta {
+  min-width: 0;
+  flex: 1 1 160px;
+}
+
+.table-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+  align-items: center;
+  max-width: 100%;
+}
+
+.table-header-actions .text-link-btn {
+  flex-shrink: 0;
+}
+
+.mirror-caption {
+  margin: 0;
+  font-size: 0.72rem;
+  font-style: italic;
+  color: var(--gold);
+  text-align: center;
+  opacity: 0.85;
+}
+
+.spread-mirror-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transform-origin: center center;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.spread-mirror-stage.mirrored {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spread-mirror-stage {
+    transition: none;
+  }
 }
 
 .table-title {
@@ -982,6 +1033,7 @@ button {
   max-width: 490px;
   max-height: 88dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
@@ -1220,9 +1272,80 @@ button {
   gap: 5px;
 }
 
-.oracle-loading {
+.oracle-progress {
+  gap: 10px;
   border-color: var(--gold);
   animation: oraclePulse 1.6s ease-in-out infinite;
+}
+
+.oracle-stepper {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.oracle-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  border: 1px solid rgba(201, 168, 106, 0.16);
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.oracle-step-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.oracle-step.active {
+  color: var(--gold);
+  border-color: var(--gold);
+  background: rgba(201, 168, 106, 0.1);
+}
+
+.oracle-step.active .oracle-step-dot {
+  background: var(--gold);
+}
+
+.oracle-step.done {
+  color: var(--text-primary);
+  border-color: rgba(201, 168, 106, 0.42);
+}
+
+.oracle-step.done .oracle-step-dot {
+  background: var(--gold);
+  opacity: 0.85;
+}
+
+.oracle-progress-desc {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.oracle-cancel-btn {
+  align-self: flex-end;
+  padding: 7px 14px;
+  font-size: 0.78rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oracle-progress {
+    animation: none;
+  }
 }
 
 @keyframes oraclePulse {
