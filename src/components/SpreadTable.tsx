@@ -4,6 +4,7 @@ import type { TarotCardData } from '../data/tarotDeck';
 import type { DrawnCard } from '../engine/physicalDeck';
 import { vibrateTap } from '../utils/haptics';
 import { CardImage } from './CardImage';
+import { SpreadBalanceSummary } from './SpreadBalanceSummary';
 import { SpreadLayoutGrid } from './SpreadLayoutGrid';
 import { TarotCardView } from './TarotCardView';
 
@@ -157,6 +158,9 @@ export function SpreadTable({
           </button>
         </div>
       )}
+
+      {/* Elemental & Arcana Balance (outside mirrored stage) */}
+      <SpreadBalanceSummary cards={[...drawnCards, ...clarifiers]} />
 
       {/* Action Bar */}
       <div className="table-actions">

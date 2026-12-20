@@ -6,6 +6,7 @@ import { SetupPanel } from './components/SetupPanel';
 import { ShuffleButton } from './components/ShuffleButton';
 import { SignificatorModal } from './components/SignificatorModal';
 import { SpreadTable } from './components/SpreadTable';
+import { ThreePileCutModal } from './components/ThreePileCutModal';
 import { CLASSIC_SPREADS, SPREAD_BY_ID, type SpreadLayoutType } from './data/spreads';
 import { SUIT_LABELS, type TarotCardData } from './data/tarotDeck';
 import {
@@ -16,9 +17,11 @@ import {
   peekBottomCard,
   performPhysicalShuffle,
   straightenDeck,
+  threePileCut,
   type DeckCompositionFilter,
   type DrawnCard,
   type PhysicalCard,
+  type PileOrder,
 } from './engine/physicalDeck';
 import { vibrateTap } from './utils/haptics';
 import { playCardSound } from './utils/sound';
@@ -51,6 +54,8 @@ export function App() {
   // Modals & Toast
   const [detailCard, setDetailCard] = useState<DrawnCard | null>(null);
   const [showSignificatorModal, setShowSignificatorModal] = useState(false);
+  const [showCatalogModal, setShowCatalogModal] = useState(false);
+  const [showThreePileCutModal, setShowThreePileCutModal] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -180,6 +185,24 @@ export function App() {
     notify('Baralho alinhado: todas as 78 cartas em pé');
   };
 
+  const handleApplyThreePileCut = (order: PileOrder) => {
+    const nextStack = threePileCut(liveStackRef.current, order, allowReversals, performance.now());
+    liveStackRef.current = nextStack;
+    setPhysicalStack(nextStack);
+    setShuffleCount((n) => n + 1);
+    setShowThreePileCutModal(false);
+    notify(`Corte em 3 montes aplicado (${order.join(' → ')})`);
+  };
+
+  const handleCutAndDrawNow = (order: PileOrder) => {
+    const nextStack = threePileCut(liveStackRef.current, order, allowReversals, performance.now());
+    liveStackRef.current = nextStack;
+    setPhysicalStack(nextStack);
+    setShuffleCount((n) => n + 1);
+    setShowThreePileCutModal(false);
+    executeDrawFromStack(nextStack);
+  };
+
   const handleCardClick = (item: DrawnCard, source: 'main' | 'clarifier' | 'bottom') => {
     vibrateTap();
     if (!item.isRevealed) {
@@ -246,6 +269,16 @@ export function App() {
             </span>
           </div>
           <div className="topbar-actions">
+            <button
+              type="button"
+              className={`icon-pill${showCatalogModal ? ' active' : ''}`}
+              onClick={() => {
+                vibrateTap();
+                setShowCatalogModal(true);
+              }}
+            >
+              Baralho
+            </button>
             <button
               type="button"
               className={`icon-pill${soundEnabled ? ' active' : ''}`}
@@ -364,6 +397,17 @@ export function App() {
               onHoldCycle={handleHoldCycle}
               onHoldComplete={handleHoldComplete}
             />
+
+            <button
+              type="button"
+              className="action-btn cut-trigger-btn"
+              onClick={() => {
+                vibrateTap();
+                setShowThreePileCutModal(true);
+              }}
+            >
+              Cortar em 3 Montes
+            </button>
           </>
         ) : (
           <SpreadTable
@@ -385,15 +429,43 @@ export function App() {
         )}
       </div>
 
-      {detailCard && (
-        <CardDetailModal item={detailCard} onClose={() => setDetailCard(null)} />
-      )}
-
       {showSignificatorModal && (
         <SignificatorModal
+          mode="significator"
           selectedId={significator?.id ?? null}
           onSelect={(card) => setSignificator(card)}
           onClose={() => setShowSignificatorModal(false)}
+        />
+      )}
+
+      {showCatalogModal && (
+        <SignificatorModal
+          mode="catalog"
+          selectedId={null}
+          onSelect={(card) => {
+            if (!card) return;
+            vibrateTap();
+            setDetailCard({
+              card,
+              isReversed: false,
+              isRevealed: true,
+              positionIndex: -3,
+              positionLabel: 'Catálogo RWS',
+              positionHint: undefined,
+            });
+          }}
+          onClose={() => setShowCatalogModal(false)}
+        />
+      )}
+
+      {showThreePileCutModal && (
+        <ThreePileCutModal
+          allowReversals={allowReversals}
+          cardCount={physicalStack.length}
+          canDrawNow={canDrawCurrentConfig}
+          onApply={handleApplyThreePileCut}
+          onCutAndDraw={handleCutAndDrawNow}
+          onClose={() => setShowThreePileCutModal(false)}
         />
       )}
 
@@ -410,6 +482,11 @@ export function App() {
           onNotify={notify}
           onClose={() => setShowExportModal(false)}
         />
+      )}
+
+      {/* Keep CardDetailModal last so it always stacks above Catalog / other modals */}
+      {detailCard && (
+        <CardDetailModal item={detailCard} onClose={() => setDetailCard(null)} />
       )}
 
       {toastMsg && (

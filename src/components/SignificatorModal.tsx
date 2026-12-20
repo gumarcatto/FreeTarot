@@ -1,39 +1,62 @@
 import { useMemo, useState } from 'react';
-import { TAROT_DECK, type TarotCardData } from '../data/tarotDeck';
+import { SUIT_LABELS, TAROT_DECK, type SuitType, type TarotCardData } from '../data/tarotDeck';
 import { useModalBehavior } from '../hooks/useModalBehavior';
 import { CardImage } from './CardImage';
 
 interface SignificatorModalProps {
+  mode?: 'significator' | 'catalog';
   selectedId: number | null;
   onSelect: (card: TarotCardData | null) => void;
   onClose: () => void;
 }
 
-export function SignificatorModal({ selectedId, onSelect, onClose }: SignificatorModalProps) {
+const SUIT_FILTERS: readonly ('all' | Exclude<SuitType, 'none'>)[] = [
+  'all',
+  'wands',
+  'cups',
+  'swords',
+  'pentacles',
+];
+
+export function SignificatorModal({
+  mode = 'significator',
+  selectedId,
+  onSelect,
+  onClose,
+}: SignificatorModalProps) {
   useModalBehavior(onClose);
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState<'all' | 'major' | 'court'>('all');
+  const [suit, setSuit] = useState<'all' | Exclude<SuitType, 'none'>>('all');
+
+  const isCatalog = mode === 'catalog';
+  const title = isCatalog ? 'Baralho RWS (78 Cartas)' : 'Escolher Significador';
+  const subtitle = isCatalog
+    ? 'Consulta rápida sem alterar a mesa'
+    : 'A carta selecionada fica fora do maço embaralhado';
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return TAROT_DECK.filter((c) => {
       if (group === 'major' && c.arcana !== 'major') return false;
       if (group === 'court' && c.rank !== 'court') return false;
+      if (suit !== 'all' && c.suit !== suit) return false;
       if (!q) return true;
       return (
         c.name.toLowerCase().includes(q) ||
         c.englishName.toLowerCase().includes(q) ||
-        c.numeral.toLowerCase().includes(q)
+        c.numeral.toLowerCase().includes(q) ||
+        c.keywordsUpright.some((kw) => kw.toLowerCase().includes(q))
       );
     });
-  }, [query, group]);
+  }, [query, group, suit]);
 
   return (
     <div
       className="modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Escolher Significador"
+      aria-label={title}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -41,9 +64,9 @@ export function SignificatorModal({ selectedId, onSelect, onClose }: Significato
       <div className="modal-sheet">
         <div className="modal-header">
           <div>
-            <h3 className="modal-title">Escolher Significador</h3>
+            <h3 className="modal-title">{title}</h3>
             <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-              A carta selecionada fica fora do maço embaralhado
+              {subtitle}
             </span>
           </div>
           <button type="button" className="modal-close" onClick={onClose}>
@@ -54,7 +77,7 @@ export function SignificatorModal({ selectedId, onSelect, onClose }: Significato
         <input
           type="search"
           className="search-input"
-          placeholder="Buscar por nome (ex: Rainha de Copas, O Mago...)"
+          placeholder="Buscar por nome, número ou palavra-chave…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -70,7 +93,10 @@ export function SignificatorModal({ selectedId, onSelect, onClose }: Significato
           <button
             type="button"
             className={`seg-btn${group === 'major' ? ' active' : ''}`}
-            onClick={() => setGroup('major')}
+            onClick={() => {
+              setGroup('major');
+              setSuit('all');
+            }}
           >
             Maiores (22)
           </button>
@@ -83,7 +109,25 @@ export function SignificatorModal({ selectedId, onSelect, onClose }: Significato
           </button>
         </div>
 
-        {selectedId !== null && (
+        <div className="catalog-suit-row" role="group" aria-label="Filtrar por naipe">
+          {SUIT_FILTERS.map((s) => (
+            <button
+              key={s}
+              type="button"
+              className={`chip-btn${suit === s ? ' active' : ''}`}
+              onClick={() => {
+                setSuit(s);
+                if (s !== 'all' && group === 'major') {
+                  setGroup('all');
+                }
+              }}
+            >
+              {s === 'all' ? 'Todos' : SUIT_LABELS[s]}
+            </button>
+          ))}
+        </div>
+
+        {!isCatalog && selectedId !== null && (
           <button
             type="button"
             className="action-btn"
@@ -114,10 +158,12 @@ export function SignificatorModal({ selectedId, onSelect, onClose }: Significato
               <button
                 key={card.id}
                 type="button"
-                className={`picker-item${selectedId === card.id ? ' active' : ''}`}
+                className={`picker-item${!isCatalog && selectedId === card.id ? ' active' : ''}`}
                 onClick={() => {
                   onSelect(card);
-                  onClose();
+                  if (!isCatalog) {
+                    onClose();
+                  }
                 }}
               >
                 <CardImage src={card.image} alt={card.name} loading="lazy" />

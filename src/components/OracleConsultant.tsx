@@ -22,6 +22,7 @@ import {
 import { playCardSound } from '../utils/sound';
 import { CardImage } from './CardImage';
 import { ExportModal } from './ExportModal';
+import { SpreadBalanceSummary } from './SpreadBalanceSummary';
 import { SpreadLayoutGrid } from './SpreadLayoutGrid';
 
 interface OracleConsultantProps {
@@ -578,6 +579,8 @@ export function OracleConsultant({
               </div>
             </button>
           )}
+
+          <SpreadBalanceSummary cards={drawnCards} />
         </div>
       )}
 

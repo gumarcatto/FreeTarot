@@ -5,6 +5,11 @@ export interface PhysicalCard {
   isReversed: boolean;
 }
 
+export type PileId = 'A' | 'B' | 'C';
+export type PileOrder = readonly [PileId, PileId, PileId];
+
+const VALID_PILE_IDS: readonly PileId[] = ['A', 'B', 'C'];
+
 export interface DrawnCard {
   card: TarotCardData;
   isReversed: boolean;
@@ -174,6 +179,89 @@ export function cutAndTurn(
   }
 
   return [...bottomSlice, ...topSlice];
+}
+
+/**
+ * Splits a physical deck into 3 contiguous piles (A, B, C) near 1/3 each.
+ * Safely handles small stacks with fewer than 3 cards.
+ */
+export function splitIntoThreePiles(
+  deck: readonly PhysicalCard[],
+  entropySeed?: number,
+): Record<PileId, PhysicalCard[]> {
+  const n = deck.length;
+  if (n < 3) {
+    return {
+      A: deck.slice(0, 1).map((c) => ({ ...c })),
+      B: deck.slice(1, 2).map((c) => ({ ...c })),
+      C: [],
+    };
+  }
+
+  const base = Math.floor(n / 3);
+  const maxJitter = Math.max(0, Math.min(3, Math.floor(n * 0.08)));
+
+  const minFirst = Math.max(1, base - maxJitter);
+  const maxFirst = Math.min(n - 2, base + maxJitter);
+  const firstCut = secureRandomInt(minFirst, maxFirst, entropySeed);
+
+  const remaining = n - firstCut;
+  const remBase = Math.floor(remaining / 2);
+  const remJitter = Math.max(0, Math.min(maxJitter, Math.max(0, remBase - 1)));
+  const minSecondLen = Math.max(1, remBase - remJitter);
+  const maxSecondLen = Math.min(remaining - 1, remBase + remJitter);
+  const secondLen = secureRandomInt(
+    minSecondLen,
+    maxSecondLen,
+    entropySeed !== undefined ? entropySeed + 41 : undefined,
+  );
+  const secondCut = firstCut + secondLen;
+
+  return {
+    A: deck.slice(0, firstCut).map((c) => ({ ...c })),
+    B: deck.slice(firstCut, secondCut).map((c) => ({ ...c })),
+    C: deck.slice(secondCut).map((c) => ({ ...c })),
+  };
+}
+
+/**
+ * Performs a manual 3-pile cut preserving all cards without mutating the input deck.
+ * Validates that `order` is a unique permutation of A, B, and C.
+ * When `allowReversals` is true, each pile may rotate 180° as a block.
+ * When `allowReversals` is false, no card changes orientation or intra-pile order.
+ */
+export function threePileCut(
+  deck: readonly PhysicalCard[],
+  order: PileOrder,
+  allowReversals: boolean,
+  entropySeed?: number,
+): PhysicalCard[] {
+  if (
+    order.length !== 3 ||
+    new Set(order).size !== 3 ||
+    !order.every((id) => VALID_PILE_IDS.includes(id))
+  ) {
+    throw new Error('Ordem inválida: informe uma permutação única de A, B e C.');
+  }
+
+  const piles = splitIntoThreePiles(deck, entropySeed);
+  const result: PhysicalCard[] = [];
+
+  order.forEach((pileId, idx) => {
+    const slice = piles[pileId].map((c) => ({ ...c }));
+    if (allowReversals && slice.length > 0) {
+      const seed = entropySeed !== undefined ? entropySeed + (idx + 1) * 67 : undefined;
+      if (secureRandomFloat(seed) < 0.5) {
+        slice.reverse();
+        for (const card of slice) {
+          card.isReversed = !card.isReversed;
+        }
+      }
+    }
+    result.push(...slice);
+  });
+
+  return result;
 }
 
 /**

@@ -77,6 +77,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   padding: 4px 2px 8px;
   border-bottom: 1px solid rgba(201, 168, 106, 0.14);
 }
@@ -85,6 +86,7 @@ button {
   display: flex;
   flex-direction: column;
   gap: 1px;
+  min-width: 0;
 }
 
 .brand-title {
@@ -102,12 +104,16 @@ button {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .topbar-actions {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .icon-pill {
@@ -121,6 +127,7 @@ button {
   color: var(--text-secondary);
   font-size: 0.74rem;
   font-weight: 500;
+  white-space: nowrap;
   transition: border-color 0.2s, color 0.2s, background 0.2s;
 }
 
@@ -1404,4 +1411,282 @@ button {
 .oracle-reading-para strong {
   color: var(--gold);
   font-weight: 600;
+}
+
+/* ================= SPRINT 2: BALANCE, CATALOG & 3-PILE CUT ================= */
+.balance-details {
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.balance-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.balance-summary::-webkit-details-marker {
+  display: none;
+}
+
+.balance-summary-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--gold);
+}
+
+.balance-summary-title::before {
+  content: '▸';
+  font-size: 0.72rem;
+  color: var(--gold);
+  transition: transform 0.18s;
+}
+
+.balance-details[open] .balance-summary-title::before {
+  transform: rotate(90deg);
+}
+
+.balance-summary-meta {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.balance-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 12px 12px;
+  border-top: 1px solid rgba(201, 168, 106, 0.12);
+  padding-top: 10px;
+}
+
+.balance-elements-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.balance-el-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  border: 1px solid rgba(201, 168, 106, 0.16);
+}
+
+.balance-el-chip.dominant {
+  border-color: var(--gold);
+  background: rgba(201, 168, 106, 0.08);
+}
+
+.balance-el-chip.missing {
+  opacity: 0.58;
+}
+
+.balance-el-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.balance-el-name {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.balance-el-count {
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--gold);
+  line-height: 1;
+}
+
+.balance-bar-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(201, 168, 106, 0.12);
+  overflow: hidden;
+}
+
+.balance-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(201, 168, 106, 0.55) 0%, var(--gold) 100%);
+  transition: width 0.25s ease;
+}
+
+.balance-ratios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.balance-ratio-pill {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--bg-canvas);
+  border: 1px solid rgba(201, 168, 106, 0.16);
+}
+
+.balance-ratio-pill strong {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.balance-note {
+  margin: 0;
+  font-size: 0.72rem;
+  font-style: italic;
+  color: var(--text-secondary);
+}
+
+/* Catalog Suit Filter Row */
+.catalog-suit-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.catalog-suit-row .chip-btn {
+  padding: 5px 9px;
+  font-size: 0.74rem;
+}
+
+/* Manual 3-Pile Cut Trigger & Modal */
+.cut-trigger-btn {
+  width: 100%;
+  padding: 10px 14px;
+  font-size: 0.8rem;
+  color: var(--gold);
+  border-color: rgba(201, 168, 106, 0.34);
+  background: rgba(201, 168, 106, 0.05);
+}
+
+.cut-helper-text {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.piles-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pile-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 6px;
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+  border: 1px solid rgba(201, 168, 106, 0.22);
+  transition: border-color 0.18s, background 0.18s, transform 0.14s;
+}
+
+.pile-btn:active {
+  transform: scale(0.97);
+}
+
+.pile-btn.selected {
+  border-color: var(--gold);
+  background: rgba(201, 168, 106, 0.1);
+}
+
+.pile-stack-visual {
+  position: relative;
+  width: 100%;
+  max-width: 78px;
+  aspect-ratio: 350 / 600;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1px solid rgba(201, 168, 106, 0.55);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
+  background: #141218;
+}
+
+.pile-stack-visual img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pile-order-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #141218;
+  font-size: 0.7rem;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+.pile-label {
+  font-family: var(--font-serif);
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.pile-btn.selected .pile-label {
+  color: var(--gold);
+}
+
+.pile-hint {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+
+.cut-order-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  border: 1px solid rgba(201, 168, 106, 0.16);
+}
+
+.cut-order-preview {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--gold);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

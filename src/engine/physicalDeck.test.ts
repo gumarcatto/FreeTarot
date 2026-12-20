@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { TAROT_DECK } from '../data/tarotDeck';
 import { CLASSIC_SPREADS } from '../data/spreads';
 import {
@@ -13,7 +13,10 @@ import {
   peekBottomCard,
   performPhysicalShuffle,
   riffleShuffle,
+  splitIntoThreePiles,
   straightenDeck,
+  threePileCut,
+  type PileOrder,
 } from './physicalDeck';
 
 describe('Banco de Dados Rider-Waite-Smith (78 Cartas)', () => {
@@ -145,6 +148,77 @@ describe('Motor de Física Real do Maço', () => {
       bottom!.card.id,
     ];
     expect(new Set(allUsedIds).size).toBe(allUsedIds.length);
+  });
+
+  it('splitIntoThreePiles divide em 3 montes contíguos não vazios e trata n < 3 com segurança', () => {
+    const deck = createAlignedDeck();
+    const piles = splitIntoThreePiles(deck, 77);
+
+    expect(piles.A.length).toBeGreaterThan(0);
+    expect(piles.B.length).toBeGreaterThan(0);
+    expect(piles.C.length).toBeGreaterThan(0);
+    expect([...piles.A, ...piles.B, ...piles.C].map((c) => c.id)).toEqual(deck.map((c) => c.id));
+
+    const smallTwo = deck.slice(0, 2);
+    const smallPiles = splitIntoThreePiles(smallTwo, 77);
+    expect(smallPiles.A).toHaveLength(1);
+    expect(smallPiles.B).toHaveLength(1);
+    expect(smallPiles.C).toHaveLength(0);
+
+    const emptyPiles = splitIntoThreePiles([], 77);
+    expect(emptyPiles.A).toHaveLength(0);
+    expect(emptyPiles.B).toHaveLength(0);
+    expect(emptyPiles.C).toHaveLength(0);
+  });
+
+  it('threePileCut conserva as 78 cartas, é imutável e mantém ordem contígua sem inversões quando allowReversals é false', () => {
+    const cryptoSpy = vi
+      .spyOn(globalThis.crypto, 'getRandomValues')
+      .mockImplementation((arr) => {
+        if (arr instanceof Uint32Array) {
+          arr.fill(0x55555555);
+        }
+        return arr;
+      });
+
+    try {
+      const deck = createAlignedDeck();
+      const snapshotIds = deck.map((c) => c.id);
+      const order: PileOrder = ['C', 'A', 'B'];
+      const piles = splitIntoThreePiles(deck, 2026);
+      const expectedOrder = [...piles.C, ...piles.A, ...piles.B].map((c) => c.id);
+
+      const cut = threePileCut(deck, order, false, 2026);
+
+      expect(cut).toHaveLength(78);
+      expect(new Set(cut.map((c) => c.id)).size).toBe(78);
+      expect(cut.every((c) => !c.isReversed)).toBe(true);
+      expect(cut.map((c) => c.id)).toEqual(expectedOrder);
+      // Input permanece intacto (imutabilidade)
+      expect(deck.map((c) => c.id)).toEqual(snapshotIds);
+      expect(deck.every((c) => !c.isReversed)).toBe(true);
+    } finally {
+      cryptoSpy.mockRestore();
+    }
+  });
+
+  it('threePileCut pode gerar inversões em bloco quando allowReversals é true e rejeita ordem inválida', () => {
+    const deck = createAlignedDeck();
+    let sawReversal = false;
+
+    for (let seed = 1; seed <= 20; seed++) {
+      const cut = threePileCut(deck, ['B', 'C', 'A'], true, seed * 13);
+      expect(cut).toHaveLength(78);
+      expect(new Set(cut.map((c) => c.id)).size).toBe(78);
+      if (cut.some((c) => c.isReversed)) {
+        sawReversal = true;
+      }
+    }
+
+    expect(sawReversal).toBe(true);
+    expect(() =>
+      threePileCut(deck, ['A', 'A', 'B'] as unknown as PileOrder, false, 1),
+    ).toThrow();
   });
 });
 
