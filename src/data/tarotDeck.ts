@@ -672,7 +672,7 @@ export const TAROT_DECK: readonly TarotCardData[] = [
     image: './cards/wands-12.jpg',
     element: 'Fogo',
     astrology: 'Fogo do Fogo',
-    keywordsUpright: ['Ousadia', 'Impeto', 'Aventura', 'Paixão em movimento'],
+    keywordsUpright: ['Ousadia', 'Ímpeto', 'Aventura', 'Paixão em movimento'],
     keywordsReversed: ['Imprudência', 'Inconstância', 'Irritabilidade'],
     meaningUpright:
       'Ação destemida, mudança rápida de ambiente e energia intensa para conquistar objetivos.',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TAROT_BY_ID } from '../data/tarotDeck';
-import { formatReadingText, type ReadingExportPayload } from './exportReading';
+import { computeExportGrid, formatReadingText, type ReadingExportPayload } from './exportReading';
 
 describe('exportReading', () => {
   const basePayload: ReadingExportPayload = {
@@ -95,5 +95,18 @@ describe('exportReading', () => {
 
     const fallback = basePayload.customSummaryText ?? formatReadingText(basePayload);
     expect(fallback).toContain('*FreeTarot — Três Cartas*');
+  });
+
+  it('computeExportGrid calcula colunas/linhas equilibradas e rejeita lista vazia', () => {
+    expect(() => computeExportGrid(0)).toThrow('Nenhuma carta na mesa para exportar.');
+    expect(() => computeExportGrid(-2)).toThrow('Nenhuma carta na mesa para exportar.');
+
+    expect(computeExportGrid(1)).toEqual({ cols: 1, rows: 1 });
+    expect(computeExportGrid(2)).toEqual({ cols: 2, rows: 1 });
+    expect(computeExportGrid(3)).toEqual({ cols: 3, rows: 1 });
+    expect(computeExportGrid(4)).toEqual({ cols: 2, rows: 2 });
+    expect(computeExportGrid(7)).toEqual({ cols: 3, rows: 3 });
+    expect(computeExportGrid(10)).toEqual({ cols: 3, rows: 4 });
+    expect(computeExportGrid(13)).toEqual({ cols: 4, rows: 4 });
   });
 });

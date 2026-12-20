@@ -198,6 +198,7 @@ async function callGroq(
       Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(jsonMode ? 15000 : 28000),
   });
 
   if (!res.ok) {
@@ -369,7 +370,13 @@ export default {
     }
 
     if (allowedOrigin === null) {
-      return jsonResponse({ error: 'Origem não autorizada.' }, 403, '*');
+      return new Response(JSON.stringify({ error: 'Origem não autorizada.' }), {
+        status: 403,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          Vary: 'Origin',
+        },
+      });
     }
 
     const url = new URL(request.url);

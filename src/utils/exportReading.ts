@@ -111,6 +111,15 @@ function truncateText(ctx: CanvasRenderingContext2D, text: string, maxWidth: num
   return `${truncated}…`;
 }
 
+export function computeExportGrid(count: number): { cols: number; rows: number } {
+  if (count <= 0) {
+    throw new Error('Nenhuma carta na mesa para exportar.');
+  }
+  const cols = count === 1 ? 1 : count === 2 || count === 4 ? 2 : count > 10 ? 4 : 3;
+  const rows = Math.ceil(count / cols);
+  return { cols, rows };
+}
+
 /**
  * Renders the current ephemeral table into an editorial PNG Blob in memory.
  */
@@ -120,8 +129,7 @@ export async function renderSpreadToPngBlob(payload: ReadingExportPayload): Prom
     ...payload.clarifiers.map((item) => ({ item, isClarifier: true })),
   ];
 
-  const cols = allEntries.length <= 2 ? allEntries.length : allEntries.length <= 4 ? 2 : 3;
-  const rows = Math.max(1, Math.ceil(allEntries.length / cols));
+  const { cols, rows } = computeExportGrid(allEntries.length);
 
   const cardW = 240;
   const cardH = 412;
@@ -153,10 +161,11 @@ export async function renderSpreadToPngBlob(payload: ReadingExportPayload): Prom
   ctx.stroke();
 
   // Header
+  const maxHeaderW = canvasW - padX * 2;
   ctx.textAlign = 'center';
   ctx.fillStyle = '#c9a86a';
   ctx.font = '600 34px Georgia, "Times New Roman", serif';
-  ctx.fillText(payload.spreadTitle, canvasW / 2, 72);
+  ctx.fillText(truncateText(ctx, payload.spreadTitle, maxHeaderW), canvasW / 2, 72);
 
   const nowStr = new Date().toLocaleDateString('pt-BR', {
     day: '2-digit',
@@ -165,21 +174,28 @@ export async function renderSpreadToPngBlob(payload: ReadingExportPayload): Prom
   });
   ctx.fillStyle = '#9a9387';
   ctx.font = '400 18px system-ui, -apple-system, sans-serif';
-  ctx.fillText(`${nowStr} · ${payload.deckModeLabel}`, canvasW / 2, 106);
+  ctx.fillText(
+    truncateText(ctx, `${nowStr} · ${payload.deckModeLabel}`, maxHeaderW),
+    canvasW / 2,
+    106,
+  );
 
   let metaY = 144;
   if (hasQuestion) {
     ctx.fillStyle = '#e5dccb';
     ctx.font = 'italic 400 18px Georgia, "Times New Roman", serif';
-    const maxQuestionW = canvasW - padX * 2;
-    ctx.fillText(truncateText(ctx, `"${trimmedQuestion}"`, maxQuestionW), canvasW / 2, metaY);
+    ctx.fillText(truncateText(ctx, `"${trimmedQuestion}"`, maxHeaderW), canvasW / 2, metaY);
     metaY += 36;
   }
 
   if (payload.significator) {
     ctx.fillStyle = '#d9cfbe';
     ctx.font = '500 18px system-ui, -apple-system, sans-serif';
-    ctx.fillText(`Significador: ${payload.significator.name}`, canvasW / 2, metaY);
+    ctx.fillText(
+      truncateText(ctx, `Significador: ${payload.significator.name}`, maxHeaderW),
+      canvasW / 2,
+      metaY,
+    );
   }
 
   // Load images in parallel
@@ -254,7 +270,7 @@ export async function renderSpreadToPngBlob(payload: ReadingExportPayload): Prom
     const bottomText = `Fundo do Maço: ${payload.bottomCard.card.name}${
       payload.bottomCard.isReversed ? ' (Invertida)' : ''
     }`;
-    ctx.fillText(bottomText, canvasW / 2, canvasH - 58);
+    ctx.fillText(truncateText(ctx, bottomText, maxHeaderW), canvasW / 2, canvasH - 58);
   }
 
   ctx.textAlign = 'center';

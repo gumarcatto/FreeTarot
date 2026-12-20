@@ -18,6 +18,13 @@ const SUIT_FILTERS: readonly ('all' | Exclude<SuitType, 'none'>)[] = [
   'pentacles',
 ];
 
+export function normalizeSearchText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
 export function SignificatorModal({
   mode = 'significator',
   selectedId,
@@ -36,17 +43,18 @@ export function SignificatorModal({
     : 'A carta selecionada fica fora do maço embaralhado';
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = normalizeSearchText(query.trim());
     return TAROT_DECK.filter((c) => {
       if (group === 'major' && c.arcana !== 'major') return false;
       if (group === 'court' && c.rank !== 'court') return false;
       if (suit !== 'all' && c.suit !== suit) return false;
       if (!q) return true;
       return (
-        c.name.toLowerCase().includes(q) ||
-        c.englishName.toLowerCase().includes(q) ||
-        c.numeral.toLowerCase().includes(q) ||
-        c.keywordsUpright.some((kw) => kw.toLowerCase().includes(q))
+        normalizeSearchText(c.name).includes(q) ||
+        normalizeSearchText(c.englishName).includes(q) ||
+        normalizeSearchText(c.numeral).includes(q) ||
+        c.keywordsUpright.some((kw) => normalizeSearchText(kw).includes(q)) ||
+        c.keywordsReversed.some((kw) => normalizeSearchText(kw).includes(q))
       );
     });
   }, [query, group, suit]);
@@ -77,6 +85,7 @@ export function SignificatorModal({
         <input
           type="search"
           className="search-input"
+          aria-label="Buscar carta por nome, número ou palavra-chave"
           placeholder="Buscar por nome, número ou palavra-chave…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
