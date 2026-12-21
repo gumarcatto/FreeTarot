@@ -17,6 +17,7 @@ import { SpreadLayoutGrid } from './SpreadLayoutGrid';
 import { TarotCardView } from './TarotCardView';
 
 interface SpreadTableProps {
+  drawBatchId: number;
   spreadTitle: string;
   layoutType: SpreadLayoutType;
   drawnCards: DrawnCard[];
@@ -34,6 +35,7 @@ interface SpreadTableProps {
 }
 
 export function SpreadTable({
+  drawBatchId,
   spreadTitle,
   layoutType,
   drawnCards,
@@ -119,8 +121,10 @@ export function SpreadTable({
       <div className="reading-felt-stage">
         <div className={`spread-mirror-stage${isMirrored ? ' mirrored' : ''}`}>
           <SpreadLayoutGrid
+            key={drawBatchId}
             layoutType={layoutType}
             drawnCards={drawnCards}
+            animateDeal
             onCardClick={(c) => onCardClick(c, 'main')}
           />
 
@@ -130,8 +134,10 @@ export function SpreadTable({
               <div className="clarifiers-row">
                 {clarifiers.map((item) => (
                   <TarotCardView
-                    key={item.card.id}
+                    key={`${drawBatchId}-clar-${item.card.id}`}
                     item={item}
+                    animateDeal
+                    dealIndex={0}
                     onCardClick={(c) => onCardClick(c, 'clarifier')}
                   />
                 ))}
@@ -146,7 +152,7 @@ export function SpreadTable({
         <div className="extras-section">
           <button
             type="button"
-            className="bottom-card-banner"
+            className="bottom-card-banner bottom-card-banner--entering"
             onClick={() => onCardClick(bottomCard, 'bottom')}
           >
             <CardImage

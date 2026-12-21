@@ -1226,8 +1226,83 @@ code {
   display: block;
 }
 
+@keyframes tarotDealIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) scale(0.91) rotate(-2.5deg);
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes tarotBrassSheen {
+  0% {
+    transform: translateX(-140%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(140%);
+    opacity: 0;
+  }
+}
+
+@keyframes tarotNameFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bottomBannerEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.tarot-slot--dealing {
+  opacity: 0;
+  animation: tarotDealIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) var(--deal-delay, 0ms) both;
+  will-change: transform, opacity;
+}
+
 .tarot-face-front {
   transform: rotateY(180deg);
+}
+
+.tarot-face-front::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgba(223, 193, 134, 0.22) 50%,
+    transparent 65%
+  );
+  transform: translateX(-140%);
+}
+
+.tarot-card-inner.revealed .tarot-face-front::after {
+  animation: tarotBrassSheen 0.65s ease-out 0.18s both;
 }
 
 .tarot-face-front.reversed img {
@@ -1240,6 +1315,7 @@ code {
   align-items: center;
   gap: 2px;
   max-width: 100%;
+  animation: tarotNameFadeIn 0.28s ease-out both;
 }
 
 .tarot-name-label {
@@ -1543,6 +1619,10 @@ code {
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
   transition: border-color 0.18s, background-color 0.18s;
+}
+
+.bottom-card-banner--entering {
+  animation: bottomBannerEnter 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (hover: hover) {
@@ -3057,5 +3137,14 @@ code {
 
   .spread-mirror-stage {
     transition: none;
+  }
+
+  .tarot-slot--dealing,
+  .tarot-card-inner.revealed .tarot-face-front::after,
+  .tarot-name-wrap,
+  .bottom-card-banner--entering {
+    animation: none;
+    opacity: 1;
+    transform: none;
   }
 }

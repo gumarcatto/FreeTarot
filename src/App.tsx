@@ -52,6 +52,7 @@ export function App() {
   const [bottomCard, setBottomCard] = useState<DrawnCard | null>(null);
   const [activeSpreadTitle, setActiveSpreadTitle] = useState<string>('Tiragem Livre');
   const [activeLayout, setActiveLayout] = useState<SpreadLayoutType>('grid');
+  const [drawBatchId, setDrawBatchId] = useState<number>(0);
 
   // Modals & Toast
   const [detailCard, setDetailCard] = useState<DrawnCard | null>(null);
@@ -135,6 +136,7 @@ export function App() {
     });
 
     setDrawnCards(result.drawn);
+    setDrawBatchId((id) => id + 1);
     setRemainingStack(result.remainingStack);
     setClarifiers([]);
     setBottomCard(null);
@@ -467,6 +469,7 @@ export function App() {
           </div>
         ) : (
           <SpreadTable
+            drawBatchId={drawBatchId}
             spreadTitle={activeSpreadTitle}
             layoutType={activeLayout}
             drawnCards={drawnCards}
