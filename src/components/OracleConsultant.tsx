@@ -23,6 +23,7 @@ import {
 import { playCardSound } from '../utils/sound';
 import { CardImage } from './CardImage';
 import { ExportModal } from './ExportModal';
+import { ExportIcon, RefreshIcon, SparkIcon } from './Icons';
 import { SpreadBalanceSummary } from './SpreadBalanceSummary';
 import { SpreadLayoutGrid } from './SpreadLayoutGrid';
 
@@ -372,22 +373,22 @@ export function OracleConsultant({
 
   if (!isConnected) {
     return (
-      <section className="panel" aria-label="Configurar Cartomante IA">
+      <section className="panel oracle-connect-panel" aria-label="Configurar Cartomante IA">
         {offlineBanner}
         <div className="section-header">
           <span className="section-label">Cartomante IA · Proxy Gratuito</span>
         </div>
-        <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text-primary)', lineHeight: 1.5 }}>
+        <p className="oracle-intro-lead">
           O modo <strong>Cartomante IA</strong> analisa sua pergunta, decide quantas cartas tirar,
           sorteia do maço físico real e interpreta a tiragem usando um{' '}
           <strong>Cloudflare Worker gratuito</strong> (com chave gratuita do Google Gemini ou Groq).
         </p>
-        <p style={{ margin: 0, fontSize: '0.76rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+        <p className="oracle-intro-note">
           Cole abaixo a URL do seu Worker após publicar a pasta <code>worker/</code> (ou defina a
           variável <code>VITE_ORACLE_API_URL</code> no GitHub para conectar automaticamente para todos).
         </p>
 
-        <form onSubmit={handleConnectWorker} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <form onSubmit={handleConnectWorker} className="oracle-connect-form">
           <input
             type="url"
             className="search-input"
@@ -404,195 +405,133 @@ export function OracleConsultant({
     );
   }
 
+  const hasCards = drawnCards.length > 0;
+  const hasReadingCol = Boolean(
+    plan ||
+      phase === 'planning' ||
+      phase === 'interpreting' ||
+      (phase === 'error' && errorMsg) ||
+      (phase === 'idle' && hasCards && plan) ||
+      (phase === 'done' && readingText),
+  );
+
   return (
-    <section style={{ display: 'flex', flexDirection: 'column', gap: 14 }} aria-label="Cartomante IA">
-      {offlineBanner}
-      <div className="panel">
-        <div className="section-header">
-          <span className="section-label">Sua Pergunta ao Cartomante</span>
-          {!DEFAULT_ORACLE_API_URL && (
-            <button
-              type="button"
-              className="text-link-btn"
-              onClick={() => {
-                setApiUrl('');
-                handleReset();
-              }}
-            >
-              Trocar Worker
-            </button>
-          )}
-        </div>
-
-        <textarea
-          className="oracle-textarea"
-          rows={3}
-          maxLength={600}
-          placeholder="Escreva sua dúvida com clareza (ex.: como lidar com esta mudança de trabalho nos próximos meses?)"
-          value={question}
-          disabled={phase === 'planning' || phase === 'interpreting'}
-          onChange={(e) => setQuestion(e.target.value)}
-        />
-
-        <div className="section-header" style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
-          <span>A IA decide o método e quantas cartas tirar</span>
-          <span>{question.length}/600</span>
-        </div>
-
-        {phase === 'idle' && drawnCards.length === 0 && (
-          <div className="oracle-examples">
-            {EXAMPLE_QUESTIONS.map((ex) => (
-              <button
-                key={ex}
-                type="button"
-                className="chip-btn oracle-example-chip"
-                onClick={() => setQuestion(ex)}
-              >
-                {ex}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div className="toggle-row">
-          <div className="toggle-meta">
-            <span className="toggle-title">Permitir Cartas Invertidas</span>
-            <span className="toggle-sub">A IA também considera cartas que saírem invertidas</span>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={allowReversals}
-            aria-label="Permitir cartas invertidas na consulta IA"
-            className={`switch-pill${allowReversals ? ' on' : ''}`}
-            disabled={phase === 'planning' || phase === 'interpreting'}
-            onClick={() => onAllowReversalsChange(!allowReversals)}
-          >
-            <span className="switch-thumb" />
-          </button>
-        </div>
-
-        <button
-          type="button"
-          className="shuffle-btn"
-          disabled={phase === 'planning' || phase === 'interpreting' || !isOnline}
-          onClick={handleConsult}
-        >
-          <span className="shuffle-btn-main">
-            {phase === 'planning'
-              ? 'Analisando pergunta…'
-              : phase === 'interpreting'
-                ? 'Cartas na mesa · Interpretando…'
-                : drawnCards.length > 0
-                  ? 'Consultar Novamente'
-                  : 'Consultar Cartomante'}
-          </span>
-          <span className="shuffle-btn-hint">
-            {phase === 'planning'
-              ? 'O cartomante está escolhendo quantas cartas tirar'
-              : phase === 'interpreting'
-                ? 'Conectando os arcanos sorteados à sua questão'
-                : !isOnline
-                  ? 'Conecte-se à internet para consultar a IA'
-                  : 'Embaralha o maço físico e interpreta a tiragem'}
-          </span>
-        </button>
-      </div>
-
-      {(phase === 'planning' || phase === 'interpreting') && (
-        <div
-          className="panel oracle-progress"
-          role="status"
-          aria-live="polite"
-          aria-label="Progresso da consulta"
-        >
-          <ol className="oracle-stepper">
-            <li
-              className={`oracle-step ${phase === 'planning' ? 'active' : 'done'}`}
-              aria-current={phase === 'planning' ? 'step' : undefined}
-            >
-              <span className="oracle-step-dot" aria-hidden="true" />
-              <span>1. Plano</span>
-            </li>
-            <li className={`oracle-step${phase === 'interpreting' ? ' done' : ''}`}>
-              <span className="oracle-step-dot" aria-hidden="true" />
-              <span>2. Sorteio</span>
-            </li>
-            <li
-              className={`oracle-step${phase === 'interpreting' ? ' active' : ''}`}
-              aria-current={phase === 'interpreting' ? 'step' : undefined}
-            >
-              <span className="oracle-step-dot" aria-hidden="true" />
-              <span>3. Leitura</span>
-            </li>
-          </ol>
-          <p className="oracle-progress-desc">
-            {phase === 'planning'
-              ? 'Escolhendo o método e a quantidade ideal de cartas para sua pergunta…'
-              : `Interpretando a combinação das ${drawnCards.length} ${drawnCards.length === 1 ? 'carta' : 'cartas'} sorteadas…`}
-          </p>
-          <button type="button" className="action-btn oracle-cancel-btn" onClick={handleCancel}>
-            Cancelar
-          </button>
-        </div>
-      )}
-
-      {phase === 'error' && errorMsg && (
-        <div className="panel" style={{ borderColor: 'rgba(196, 106, 106, 0.55)', background: 'var(--danger-soft)' }}>
-          <strong style={{ color: '#f2c8c8', fontSize: '0.86rem' }}>Não foi possível concluir a consulta</strong>
-          <p style={{ margin: 0, fontSize: '0.8rem', color: '#f2c8c8' }}>{errorMsg}</p>
-          <div className="table-actions">
-            {drawnCards.length > 0 && plan && (
+    <section
+      className={`oracle-stage${hasCards ? ' has-reading' : ''}`}
+      aria-label="Cartomante IA"
+    >
+      <div className="oracle-prompt-col">
+        {offlineBanner}
+        <div className="panel oracle-prompt-panel">
+          <div className="section-header">
+            <span className="section-label">Sua Pergunta ao Cartomante</span>
+            {!DEFAULT_ORACLE_API_URL && (
               <button
                 type="button"
-                className="action-btn primary"
-                disabled={!isOnline}
-                onClick={handleReinterpretSameCards}
+                className="text-link-btn"
+                onClick={() => {
+                  setApiUrl('');
+                  handleReset();
+                }}
               >
-                Reinterpretar Mesmas Cartas
+                Trocar Worker
               </button>
             )}
+          </div>
+
+          <textarea
+            className="oracle-textarea"
+            rows={3}
+            maxLength={600}
+            placeholder="Escreva sua dúvida com clareza (ex.: como lidar com esta mudança de trabalho nos próximos meses?)"
+            value={question}
+            disabled={phase === 'planning' || phase === 'interpreting'}
+            onChange={(e) => setQuestion(e.target.value)}
+          />
+
+          <div className="section-header oracle-textarea-meta">
+            <span>A IA decide o método e quantas cartas tirar</span>
+            <span>{question.length}/600</span>
+          </div>
+
+          {phase === 'idle' && drawnCards.length === 0 && (
+            <div className="oracle-examples">
+              {EXAMPLE_QUESTIONS.map((ex) => (
+                <button
+                  key={ex}
+                  type="button"
+                  className="oracle-example-chip"
+                  onClick={() => setQuestion(ex)}
+                >
+                  {ex}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="toggle-row oracle-toggle-row">
+            <div className="toggle-meta">
+              <span className="toggle-title">Permitir Cartas Invertidas</span>
+              <span className="toggle-sub">A IA também considera cartas que saírem invertidas</span>
+            </div>
             <button
               type="button"
-              className="action-btn"
-              disabled={!isOnline}
-              onClick={handleConsult}
+              role="switch"
+              aria-checked={allowReversals}
+              aria-label="Permitir cartas invertidas na consulta IA"
+              className={`switch-pill${allowReversals ? ' on' : ''}`}
+              disabled={phase === 'planning' || phase === 'interpreting'}
+              onClick={() => onAllowReversalsChange(!allowReversals)}
             >
-              Tentar Novamente
+              <span className="switch-thumb" />
             </button>
           </div>
-        </div>
-      )}
 
-      {plan && (
-        <div className="oracle-rationale">
-          <div className="section-header">
-            <span className="section-label" style={{ color: 'var(--gold)' }}>
-              {plan.spreadName} · {plan.cardCount} {plan.cardCount === 1 ? 'carta' : 'cartas'}
+          <button
+            type="button"
+            className="shuffle-btn oracle-consult-btn"
+            disabled={phase === 'planning' || phase === 'interpreting' || !isOnline}
+            onClick={handleConsult}
+          >
+            <span className="shuffle-btn-main with-icon">
+              <SparkIcon width={16} height={16} />
+              <span>
+                {phase === 'planning'
+                  ? 'Analisando pergunta…'
+                  : phase === 'interpreting'
+                    ? 'Cartas na mesa · Interpretando…'
+                    : drawnCards.length > 0
+                      ? 'Consultar Novamente'
+                      : 'Consultar Cartomante'}
+              </span>
             </span>
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
-              {plan.deckRecommendation === 'major' ? 'Só Arcanos Maiores' : 'Baralho Completo (78)'}
+            <span className="shuffle-btn-hint">
+              {phase === 'planning'
+                ? 'O cartomante está escolhendo quantas cartas tirar'
+                : phase === 'interpreting'
+                  ? 'Conectando os arcanos sorteados à sua questão'
+                  : !isOnline
+                    ? 'Conecte-se à internet para consultar a IA'
+                    : 'Embaralha o maço físico e interpreta a tiragem'}
             </span>
+          </button>
+        </div>
+      </div>
+
+      {hasCards && (
+        <div className="oracle-cards-col">
+          <div className="reading-felt-stage">
+            <SpreadLayoutGrid
+              layoutType={mapOracleSpreadToLayout(plan?.spreadId ?? 'free')}
+              drawnCards={drawnCards}
+              onCardClick={onCardClick}
+            />
           </div>
-          <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text-primary)', lineHeight: 1.45 }}>
-            {plan.rationale}
-          </p>
-        </div>
-      )}
-
-      {drawnCards.length > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <SpreadLayoutGrid
-            layoutType={mapOracleSpreadToLayout(plan?.spreadId ?? 'free')}
-            drawnCards={drawnCards}
-            onCardClick={onCardClick}
-          />
 
           {bottomCard && (
             <button
               type="button"
               className="bottom-card-banner"
-              style={{ textAlign: 'left', width: '100%' }}
               onClick={() => onCardClick(bottomCard)}
             >
               <CardImage
@@ -600,15 +539,15 @@ export function OracleConsultant({
                 alt={bottomCard.card.name}
                 className={`bottom-card-thumb${bottomCard.isReversed ? ' reversed' : ''}`}
               />
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <span className="section-label" style={{ color: 'var(--gold)' }}>
+              <div className="bottom-card-meta">
+                <span className="section-label section-label--brass">
                   Fundo do Maço (Energia de Base)
                 </span>
-                <span style={{ fontFamily: 'var(--font-serif)', fontSize: '1.06rem', fontWeight: 600 }}>
+                <span className="bottom-card-name">
                   {bottomCard.card.name}
                   {bottomCard.isReversed ? ' (Invertida)' : ''}
                 </span>
-                <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
+                <span className="bottom-card-hint">
                   Toque em qualquer carta para abrir a ficha técnica
                 </span>
               </div>
@@ -619,60 +558,147 @@ export function OracleConsultant({
         </div>
       )}
 
-      {phase === 'idle' && drawnCards.length > 0 && plan && (
-        <div className="panel" style={{ gap: 10 }}>
-          <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-            As cartas já sorteadas foram preservadas na mesa.
-          </p>
-          <div className="table-actions" style={{ marginTop: 0 }}>
-            <button
-              type="button"
-              className="action-btn primary"
-              disabled={!isOnline}
-              onClick={handleReinterpretSameCards}
+      {hasReadingCol && (
+        <div className="oracle-reading-col">
+          {(phase === 'planning' || phase === 'interpreting') && (
+            <div
+              className="panel oracle-progress"
+              role="status"
+              aria-live="polite"
+              aria-label="Progresso da consulta"
             >
-              Reinterpretar Mesmas Cartas
-            </button>
-            <button type="button" className="action-btn" onClick={handleReset}>
-              Nova Pergunta
-            </button>
-          </div>
+              <ol className="oracle-stepper">
+                <li
+                  className={`oracle-step ${phase === 'planning' ? 'active' : 'done'}`}
+                  aria-current={phase === 'planning' ? 'step' : undefined}
+                >
+                  <span className="oracle-step-dot" aria-hidden="true" />
+                  <span>1. Plano</span>
+                </li>
+                <li className={`oracle-step${phase === 'interpreting' ? ' done' : ''}`}>
+                  <span className="oracle-step-dot" aria-hidden="true" />
+                  <span>2. Sorteio</span>
+                </li>
+                <li
+                  className={`oracle-step${phase === 'interpreting' ? ' active' : ''}`}
+                  aria-current={phase === 'interpreting' ? 'step' : undefined}
+                >
+                  <span className="oracle-step-dot" aria-hidden="true" />
+                  <span>3. Leitura</span>
+                </li>
+              </ol>
+              <p className="oracle-progress-desc">
+                {phase === 'planning'
+                  ? 'Escolhendo o método e a quantidade ideal de cartas para sua pergunta…'
+                  : `Interpretando a combinação das ${drawnCards.length} ${drawnCards.length === 1 ? 'carta' : 'cartas'} sorteadas…`}
+              </p>
+              <button type="button" className="action-btn oracle-cancel-btn" onClick={handleCancel}>
+                Cancelar
+              </button>
+            </div>
+          )}
+
+          {phase === 'error' && errorMsg && (
+            <div className="panel notice-danger oracle-error-panel" role="alert">
+              <strong className="notice-danger-title">Não foi possível concluir a consulta</strong>
+              <p className="notice-danger-text">{errorMsg}</p>
+              <div className="table-actions">
+                {drawnCards.length > 0 && plan && (
+                  <button
+                    type="button"
+                    className="action-btn primary with-icon"
+                    disabled={!isOnline}
+                    onClick={handleReinterpretSameCards}
+                  >
+                    <RefreshIcon width={15} height={15} />
+                    <span>Reinterpretar Mesmas Cartas</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="action-btn"
+                  disabled={!isOnline}
+                  onClick={handleConsult}
+                >
+                  Tentar Novamente
+                </button>
+              </div>
+            </div>
+          )}
+
+          {plan && (
+            <div className="oracle-rationale">
+              <div className="section-header">
+                <span className="section-label section-label--brass">
+                  {plan.spreadName} · {plan.cardCount} {plan.cardCount === 1 ? 'carta' : 'cartas'}
+                </span>
+                <span className="section-meta">
+                  {plan.deckRecommendation === 'major'
+                    ? 'Só Arcanos Maiores'
+                    : 'Baralho Completo (78)'}
+                </span>
+              </div>
+              <p className="oracle-rationale-text">{plan.rationale}</p>
+            </div>
+          )}
+
+          {phase === 'idle' && drawnCards.length > 0 && plan && (
+            <div className="panel oracle-preserved-panel">
+              <p className="oracle-preserved-text">
+                As cartas já sorteadas foram preservadas na mesa.
+              </p>
+              <div className="table-actions">
+                <button
+                  type="button"
+                  className="action-btn primary with-icon"
+                  disabled={!isOnline}
+                  onClick={handleReinterpretSameCards}
+                >
+                  <RefreshIcon width={15} height={15} />
+                  <span>Reinterpretar Mesmas Cartas</span>
+                </button>
+                <button type="button" className="action-btn" onClick={handleReset}>
+                  Nova Pergunta
+                </button>
+              </div>
+            </div>
+          )}
+
+          {phase === 'done' && readingText && (
+            <article className="panel oracle-reading-card" aria-label="Interpretação do Cartomante">
+              <div className="section-header">
+                <h3 className="table-title oracle-reading-title">Interpretação do Cartomante</h3>
+                {providerUsed && <span className="oracle-provider-tag">{providerUsed}</span>}
+              </div>
+
+              <div className="oracle-reading-body">{renderReadingBlocks(readingText)}</div>
+
+              <div className="table-actions">
+                <button
+                  type="button"
+                  className="action-btn with-icon"
+                  onClick={() => setShowExportModal(true)}
+                >
+                  <ExportIcon width={15} height={15} />
+                  <span>Exportar PNG / Texto</span>
+                </button>
+                <button type="button" className="action-btn primary" onClick={handleReset}>
+                  Nova Pergunta
+                </button>
+                <button
+                  type="button"
+                  className="action-btn full-span with-icon"
+                  disabled={!isOnline}
+                  onClick={handleReinterpretSameCards}
+                  title="Reinicia apenas a interpretação da IA mantendo exatamente as mesmas cartas na mesa"
+                >
+                  <RefreshIcon width={15} height={15} />
+                  <span>Reinterpretar Mesmas Cartas</span>
+                </button>
+              </div>
+            </article>
+          )}
         </div>
-      )}
-
-      {phase === 'done' && readingText && (
-        <article className="panel oracle-reading-card" aria-label="Interpretação do Cartomante">
-          <div className="section-header">
-            <h3 className="table-title" style={{ fontSize: '1.3rem' }}>
-              Interpretação do Cartomante
-            </h3>
-            {providerUsed && (
-              <span className="meta-tag" style={{ fontSize: '0.68rem' }}>
-                {providerUsed}
-              </span>
-            )}
-          </div>
-
-          <div className="oracle-reading-body">{renderReadingBlocks(readingText)}</div>
-
-          <div className="table-actions">
-            <button type="button" className="action-btn" onClick={() => setShowExportModal(true)}>
-              Exportar PNG / Texto
-            </button>
-            <button type="button" className="action-btn primary" onClick={handleReset}>
-              Nova Pergunta
-            </button>
-            <button
-              type="button"
-              className="action-btn full-span"
-              disabled={!isOnline}
-              onClick={handleReinterpretSameCards}
-              title="Reinicia apenas a interpretação da IA mantendo exatamente as mesmas cartas na mesa"
-            >
-              Reinterpretar Mesmas Cartas
-            </button>
-          </div>
-        </article>
       )}
 
       {showExportModal && plan && readingText && (

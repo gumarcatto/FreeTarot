@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { SUIT_LABELS, TAROT_DECK, type SuitType, type TarotCardData } from '../data/tarotDeck';
 import { useModalBehavior } from '../hooks/useModalBehavior';
 import { CardImage } from './CardImage';
+import { CloseIcon } from './Icons';
 
 interface SignificatorModalProps {
   mode?: 'significator' | 'catalog';
@@ -69,16 +70,14 @@ export function SignificatorModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="modal-sheet">
+      <div className="modal-sheet modal-sheet--wide">
         <div className="modal-header">
-          <div>
+          <div className="modal-header-text">
             <h3 className="modal-title">{title}</h3>
-            <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-              {subtitle}
-            </span>
+            <span className="modal-subtitle">{subtitle}</span>
           </div>
-          <button type="button" className="modal-close" onClick={onClose}>
-            Fechar
+          <button type="button" className="modal-close" onClick={onClose} aria-label="Fechar">
+            <CloseIcon width={16} height={16} />
           </button>
         </div>
 
@@ -151,15 +150,7 @@ export function SignificatorModal({
 
         <div className="deck-picker-grid">
           {filtered.length === 0 ? (
-            <p
-              style={{
-                gridColumn: '1 / -1',
-                textAlign: 'center',
-                color: 'var(--text-secondary)',
-                fontSize: '0.84rem',
-                padding: '20px 8px',
-              }}
-            >
+            <p className="picker-empty">
               Nenhuma carta encontrada para &ldquo;{query}&rdquo;.
             </p>
           ) : (

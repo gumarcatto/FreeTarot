@@ -48,14 +48,12 @@ export function TarotCardView({
 
       {!hideName &&
         (isRevealed ? (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <div className="tarot-name-wrap">
             <span className="tarot-name-label">{card.name}</span>
             {isReversed && <span className="tarot-inv-tag">Invertida</span>}
           </div>
         ) : (
-          <span className="tarot-name-label" style={{ color: 'var(--text-muted)', fontSize: '0.76rem' }}>
-            Toque p/ abrir
-          </span>
+          <span className="tarot-name-label tarot-name-label--hidden">Toque p/ abrir</span>
         ))}
     </div>
   );

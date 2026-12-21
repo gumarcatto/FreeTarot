@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { AlignIcon, CutIcon, DeckIcon, SoundOffIcon, SoundOnIcon } from './components/Icons';
 import { CardDetailModal } from './components/CardDetailModal';
 import { ExportModal } from './components/ExportModal';
 import { OracleConsultant } from './components/OracleConsultant';
@@ -265,9 +266,38 @@ export function App() {
           <div className="brand">
             <h1 className="brand-title">FreeTarot</h1>
             <span className="brand-sub">
-              Rider-Waite-Smith · {appSection === 'oracle-mode' ? 'Cartomante IA' : 'Mesa Profissional'}
+              Rider-Waite-Smith
+              <span className="brand-sub-mode">
+                {' '}· {appSection === 'oracle-mode' ? 'Cartomante IA' : 'Mesa Profissional'}
+              </span>
             </span>
           </div>
+
+          <nav className="mode-switcher" aria-label="Modo de uso">
+            <button
+              type="button"
+              className={`mode-tab${appSection === 'table-mode' ? ' active' : ''}`}
+              aria-current={appSection === 'table-mode' ? 'page' : undefined}
+              onClick={() => {
+                vibrateTap();
+                setAppSection('table-mode');
+              }}
+            >
+              Mesa Profissional
+            </button>
+            <button
+              type="button"
+              className={`mode-tab${appSection === 'oracle-mode' ? ' active' : ''}`}
+              aria-current={appSection === 'oracle-mode' ? 'page' : undefined}
+              onClick={() => {
+                vibrateTap();
+                setAppSection('oracle-mode');
+              }}
+            >
+              Cartomante IA
+            </button>
+          </nav>
+
           <div className="topbar-actions">
             <button
               type="button"
@@ -277,7 +307,8 @@ export function App() {
                 setShowCatalogModal(true);
               }}
             >
-              Baralho
+              <DeckIcon />
+              <span>Baralho</span>
             </button>
             <button
               type="button"
@@ -288,52 +319,32 @@ export function App() {
               }}
               aria-pressed={soundEnabled}
             >
-              {soundEnabled ? 'Som: On' : 'Som: Off'}
+              {soundEnabled ? <SoundOnIcon /> : <SoundOffIcon />}
+              <span>{soundEnabled ? 'Som: On' : 'Som: Off'}</span>
             </button>
           </div>
         </header>
 
-        {/* Top Mode Switcher: Mesa Profissional vs Cartomante IA */}
-        <nav className="segmented" aria-label="Modo de uso">
-          <button
-            type="button"
-            className={`seg-btn${appSection === 'table-mode' ? ' active' : ''}`}
-            onClick={() => {
-              vibrateTap();
-              setAppSection('table-mode');
-            }}
-          >
-            Mesa Profissional
-          </button>
-          <button
-            type="button"
-            className={`seg-btn${appSection === 'oracle-mode' ? ' active' : ''}`}
-            onClick={() => {
-              vibrateTap();
-              setAppSection('oracle-mode');
-            }}
-          >
-            Cartomante IA
-          </button>
-        </nav>
-
-        {/* Deck Physical State Bar */}
-        <div className="deck-status-strip">
-          <div className="deck-status-info">
-            <span className="deck-dot" />
-            <span>
-              Maço vivo: <strong>{shuffleCount}</strong> {shuffleCount === 1 ? 'corte' : 'cortes'} ·{' '}
-              {allowReversals
-                ? `${reversedInStackCount}/78 invertidas na pilha`
-                : 'Invertidas desativadas'}
-            </span>
+        {/* Quiet Deck Physical State Strip (Table & Oracle views) */}
+        {(appSection === 'oracle-mode' || view === 'table') && (
+          <div className="deck-status-strip">
+            <div className="deck-status-info">
+              <span className="deck-dot" aria-hidden="true" />
+              <span>
+                Maço vivo: <strong>{shuffleCount}</strong> {shuffleCount === 1 ? 'corte' : 'cortes'} ·{' '}
+                {allowReversals
+                  ? `${reversedInStackCount}/78 invertidas na pilha`
+                  : 'Invertidas desativadas'}
+              </span>
+            </div>
+            {reversedInStackCount > 0 && (
+              <button type="button" className="text-link-btn with-icon" onClick={handleStraightenDeck}>
+                <AlignIcon width={14} height={14} />
+                <span>Alinhar em Pé</span>
+              </button>
+            )}
           </div>
-          {reversedInStackCount > 0 && (
-            <button type="button" className="text-link-btn" onClick={handleStraightenDeck}>
-              Alinhar em Pé
-            </button>
-          )}
-        </div>
+        )}
 
         {appSection === 'oracle-mode' ? (
           <OracleConsultant
@@ -353,62 +364,82 @@ export function App() {
             onNotify={notify}
           />
         ) : view === 'setup' ? (
-          <>
-            <SetupPanel
-              mode={mode}
-              onModeChange={setMode}
-              freeCount={freeCount}
-              onFreeCountChange={setFreeCount}
-              classicSpreadId={classicSpreadId}
-              onClassicSpreadChange={setClassicSpreadId}
-              filter={filter}
-              onFilterChange={setFilter}
-              allowReversals={allowReversals}
-              onAllowReversalsChange={setAllowReversals}
-              autoReveal={autoReveal}
-              onAutoRevealChange={setAutoReveal}
-              significator={significator}
-              onOpenSignificatorPicker={() => setShowSignificatorModal(true)}
-              onClearSignificator={() => setSignificator(null)}
-              eligibleCount={eligibleCards.length}
-            />
+          <div className="setup-studio-grid">
+            <div className="setup-config-col">
+              <SetupPanel
+                mode={mode}
+                onModeChange={setMode}
+                freeCount={freeCount}
+                onFreeCountChange={setFreeCount}
+                classicSpreadId={classicSpreadId}
+                onClassicSpreadChange={setClassicSpreadId}
+                filter={filter}
+                onFilterChange={setFilter}
+                allowReversals={allowReversals}
+                onAllowReversalsChange={setAllowReversals}
+                autoReveal={autoReveal}
+                onAutoRevealChange={setAutoReveal}
+                significator={significator}
+                onOpenSignificatorPicker={() => setShowSignificatorModal(true)}
+                onClearSignificator={() => setSignificator(null)}
+                eligibleCount={eligibleCards.length}
+              />
+            </div>
 
-            {!canDrawCurrentConfig && (
-              <div
-                style={{
-                  padding: '9px 12px',
-                  borderRadius: 10,
-                  background: 'var(--danger-soft)',
-                  border: '1px solid rgba(196, 106, 106, 0.45)',
-                  fontSize: '0.78rem',
-                  color: '#f2c8c8',
+            <aside className="setup-ritual-col" aria-label="Ritual do maço">
+              <div className="ritual-status">
+                <div className="deck-status-info">
+                  <span className="deck-dot" aria-hidden="true" />
+                  <span>
+                    Maço vivo: <strong>{shuffleCount}</strong>{' '}
+                    {shuffleCount === 1 ? 'corte' : 'cortes'} ·{' '}
+                    {allowReversals
+                      ? `${reversedInStackCount}/78 invertidas na pilha`
+                      : 'Invertidas desativadas'}
+                  </span>
+                </div>
+                {reversedInStackCount > 0 && (
+                  <button
+                    type="button"
+                    className="text-link-btn with-icon"
+                    onClick={handleStraightenDeck}
+                  >
+                    <AlignIcon width={14} height={14} />
+                    <span>Alinhar em Pé</span>
+                  </button>
+                )}
+              </div>
+
+              {!canDrawCurrentConfig && (
+                <div className="notice-danger" role="alert">
+                  O filtro atual possui {eligibleCards.length} cartas, mas o método escolhido pede{' '}
+                  {requestedCount}. Ajuste o filtro ou escolha outro método.
+                </div>
+              )}
+
+              <ShuffleButton
+                disabled={!canDrawCurrentConfig}
+                soundEnabled={soundEnabled}
+                cardCountLabel={ctaCountLabel}
+                showDeckPreview
+                onQuickDraw={handleQuickDraw}
+                onHoldCycle={handleHoldCycle}
+                onHoldComplete={handleHoldComplete}
+              />
+
+              <button
+                type="button"
+                className="action-btn cut-trigger-btn with-icon"
+                onClick={() => {
+                  vibrateTap();
+                  setShowThreePileCutModal(true);
                 }}
               >
-                O filtro atual possui {eligibleCards.length} cartas, mas o método escolhido pede{' '}
-                {requestedCount}. Ajuste o filtro ou escolha outro método.
-              </div>
-            )}
-
-            <ShuffleButton
-              disabled={!canDrawCurrentConfig}
-              soundEnabled={soundEnabled}
-              cardCountLabel={ctaCountLabel}
-              onQuickDraw={handleQuickDraw}
-              onHoldCycle={handleHoldCycle}
-              onHoldComplete={handleHoldComplete}
-            />
-
-            <button
-              type="button"
-              className="action-btn cut-trigger-btn"
-              onClick={() => {
-                vibrateTap();
-                setShowThreePileCutModal(true);
-              }}
-            >
-              Cortar em 3 Montes
-            </button>
-          </>
+                <CutIcon width={15} height={15} />
+                <span>Cortar em 3 Montes</span>
+              </button>
+            </aside>
+          </div>
         ) : (
           <SpreadTable
             spreadTitle={activeSpreadTitle}

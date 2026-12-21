@@ -3,6 +3,7 @@ import { SUIT_LABELS } from '../data/tarotDeck';
 import type { DrawnCard } from '../engine/physicalDeck';
 import { useModalBehavior } from '../hooks/useModalBehavior';
 import { CardImage } from './CardImage';
+import { CloseIcon } from './Icons';
 
 interface CardDetailModalProps {
   item: DrawnCard;
@@ -26,33 +27,31 @@ export function CardDetailModal({ item, onClose }: CardDetailModalProps) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="modal-sheet">
+      <div className="modal-sheet modal-sheet--detail">
         <div className="modal-header">
-          <div>
-            <span className="section-label" style={{ color: 'var(--gold)' }}>
-              {positionLabel}
-            </span>
+          <div className="modal-header-text">
+            <span className="section-label section-label--brass">{positionLabel}</span>
             <h3 className="modal-title">
               {card.name}
               {isReversed ? ' · Invertida' : ''}
             </h3>
-            <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+            <span className="modal-subtitle">
               {card.englishName} · {SUIT_LABELS[card.suit]}
             </span>
           </div>
-          <button type="button" className="modal-close" onClick={onClose}>
-            Fechar
+          <button type="button" className="modal-close" onClick={onClose} aria-label="Fechar">
+            <CloseIcon width={16} height={16} />
           </button>
         </div>
 
         {positionHint && (
-          <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+          <p className="detail-position-hint">
             <em>Casa:</em> {positionHint}
           </p>
         )}
 
         <div className="detail-hero">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div className="detail-plate-col">
             <div className="detail-card-frame">
               <CardImage
                 src={card.image}
@@ -63,8 +62,7 @@ export function CardDetailModal({ item, onClose }: CardDetailModalProps) {
             {isReversed && (
               <button
                 type="button"
-                className="text-link-btn"
-                style={{ width: '100%', textAlign: 'center' }}
+                className="text-link-btn detail-flip-btn"
                 onClick={() => setViewUprightTemp((v) => !v)}
               >
                 {viewUprightTemp ? 'Ver Invertida' : 'Ver em Pé'}
@@ -72,24 +70,22 @@ export function CardDetailModal({ item, onClose }: CardDetailModalProps) {
             )}
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div className="meta-tags">
-              <span className="meta-tag">Numeral: {card.numeral}</span>
-              <span className="meta-tag">Elemento: {card.element}</span>
-              <span className="meta-tag">Astrologia: {card.astrology}</span>
-            </div>
+          <div className="detail-meta-col">
+            <p className="detail-meta-inline">
+              <span>{card.numeral}</span>
+              <span aria-hidden="true">·</span>
+              <span>{card.element}</span>
+              <span aria-hidden="true">·</span>
+              <span>{card.astrology}</span>
+            </p>
 
-            <div>
-              <span className="section-label" style={{ display: 'block', marginBottom: 4 }}>
+            <div className="detail-keywords-group">
+              <span className="section-label">
                 Palavras-chave ({isReversed ? 'Invertida' : 'Normal'})
               </span>
               <div className="meta-tags">
                 {(isReversed ? card.keywordsReversed : card.keywordsUpright).map((kw) => (
-                  <span
-                    key={kw}
-                    className="meta-tag"
-                    style={{ color: 'var(--gold)', borderColor: 'rgba(201, 168, 106, 0.35)' }}
-                  >
+                  <span key={kw} className="meta-tag meta-tag--keyword">
                     {kw}
                   </span>
                 ))}
@@ -98,14 +94,16 @@ export function CardDetailModal({ item, onClose }: CardDetailModalProps) {
           </div>
         </div>
 
-        <div className={`meaning-block${!isReversed ? ' highlight' : ''}`}>
-          <h4>Posição Normal (Em Pé)</h4>
-          <p>{card.meaningUpright}</p>
-        </div>
+        <div className="detail-meanings">
+          <div className={`meaning-block${!isReversed ? ' highlight' : ''}`}>
+            <h4>Posição Normal (Em Pé)</h4>
+            <p>{card.meaningUpright}</p>
+          </div>
 
-        <div className={`meaning-block${isReversed ? ' highlight' : ''}`}>
-          <h4>Posição Invertida</h4>
-          <p>{card.meaningReversed}</p>
+          <div className={`meaning-block${isReversed ? ' highlight' : ''}`}>
+            <h4>Posição Invertida</h4>
+            <p>{card.meaningReversed}</p>
+          </div>
         </div>
       </div>
     </div>

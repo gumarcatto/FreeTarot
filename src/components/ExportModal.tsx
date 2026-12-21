@@ -5,6 +5,7 @@ import {
   renderSpreadToPngBlob,
   type ReadingExportPayload,
 } from '../utils/exportReading';
+import { CloseIcon } from './Icons';
 
 interface ExportModalProps {
   payload: ReadingExportPayload;
@@ -78,14 +79,14 @@ export function ExportModal({ payload, onNotify, onClose }: ExportModalProps) {
     >
       <div className="modal-sheet">
         <div className="modal-header">
-          <div>
+          <div className="modal-header-text">
             <h3 className="modal-title">Exportar Mesa Atual</h3>
-            <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+            <span className="modal-subtitle">
               Gerado apenas em memória · Nenhum dado é salvo no aparelho
             </span>
           </div>
-          <button type="button" className="modal-close" onClick={onClose}>
-            Fechar
+          <button type="button" className="modal-close" onClick={onClose} aria-label="Fechar">
+            <CloseIcon width={16} height={16} />
           </button>
         </div>
 

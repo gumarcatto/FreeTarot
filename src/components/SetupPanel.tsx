@@ -62,14 +62,12 @@ export function SetupPanel({
   };
 
   return (
-    <section className="panel" aria-label="Configuração da tiragem">
+    <section className="panel setup-panel" aria-label="Configuração da tiragem">
       {/* Modo de Tiragem: Livre vs Clássicos */}
-      <div>
-        <div className="section-header" style={{ marginBottom: 8 }}>
+      <div className="setup-section">
+        <div className="section-header">
           <span className="section-label">Formato da Tiragem</span>
-          <span style={{ fontSize: '0.73rem', color: 'var(--text-secondary)' }}>
-            {eligibleCount} cartas disponíveis
-          </span>
+          <span className="section-meta">{eligibleCount} cartas disponíveis</span>
         </div>
 
         <div className="segmented">
@@ -88,59 +86,59 @@ export function SetupPanel({
             Métodos Clássicos
           </button>
         </div>
-      </div>
 
-      {mode === 'free' ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div className="count-row">
-            {QUICK_COUNTS.map((n) => (
+        {mode === 'free' ? (
+          <div className="setup-stack">
+            <div className="count-row">
+              {QUICK_COUNTS.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  className={`chip-btn${freeCount === n ? ' active' : ''}`}
+                  onClick={() => onFreeCountChange(Math.min(n, Math.max(1, eligibleCount)))}
+                >
+                  {n} {n === 1 ? 'carta' : 'cartas'}
+                </button>
+              ))}
+            </div>
+            <div className="slider-row">
+              <input
+                type="range"
+                aria-label="Quantidade de cartas"
+                min={1}
+                max={maxFreeCount}
+                value={clampedFreeCount}
+                onChange={(e) => onFreeCountChange(Number(e.target.value))}
+              />
+              <span className="count-badge">
+                {clampedFreeCount} {clampedFreeCount === 1 ? 'carta' : 'cartas'}
+              </span>
+            </div>
+          </div>
+        ) : (
+          <div className="spread-grid">
+            {CLASSIC_SPREADS.map((spread) => (
               <button
-                key={n}
+                key={spread.id}
                 type="button"
-                className={`chip-btn${freeCount === n ? ' active' : ''}`}
-                onClick={() => onFreeCountChange(Math.min(n, Math.max(1, eligibleCount)))}
+                className={`spread-option${classicSpreadId === spread.id ? ' active' : ''}`}
+                onClick={() => onClassicSpreadChange(spread.id)}
               >
-                {n} {n === 1 ? 'carta' : 'cartas'}
+                <span className="spread-option-title">{spread.shortName}</span>
+                <span className="spread-option-desc">{spread.description}</span>
               </button>
             ))}
           </div>
-          <div className="slider-row">
-            <input
-              type="range"
-              aria-label="Quantidade de cartas"
-              min={1}
-              max={maxFreeCount}
-              value={clampedFreeCount}
-              onChange={(e) => onFreeCountChange(Number(e.target.value))}
-            />
-            <span className="count-badge">
-              {clampedFreeCount} {clampedFreeCount === 1 ? 'carta' : 'cartas'}
-            </span>
-          </div>
-        </div>
-      ) : (
-        <div className="spread-grid">
-          {CLASSIC_SPREADS.map((spread) => (
-            <button
-              key={spread.id}
-              type="button"
-              className={`spread-option${classicSpreadId === spread.id ? ' active' : ''}`}
-              onClick={() => onClassicSpreadChange(spread.id)}
-            >
-              <span className="spread-option-title">{spread.shortName}</span>
-              <span className="spread-option-desc">{spread.description}</span>
-            </button>
-          ))}
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Composição do Maço */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="setup-section">
         <div className="section-header">
           <span className="section-label">Composição do Maço</span>
           <button
             type="button"
-            className="text-link-btn"
+            className={`text-link-btn${showAdvanced ? ' active' : ''}`}
             onClick={() => setShowAdvanced((prev) => !prev)}
           >
             {showAdvanced ? 'Ocultar filtros' : 'Naipes / Corte'}
@@ -173,10 +171,8 @@ export function SetupPanel({
 
         {showAdvanced && (
           <div className="advanced-box">
-            <div>
-              <span className="section-label" style={{ display: 'block', marginBottom: 6 }}>
-                Subgrupo dos Menores
-              </span>
+            <div className="advanced-group">
+              <span className="section-label">Subgrupo dos Menores</span>
               <div className="count-row">
                 {(
                   [
@@ -197,10 +193,8 @@ export function SetupPanel({
               </div>
             </div>
 
-            <div>
-              <span className="section-label" style={{ display: 'block', marginBottom: 6 }}>
-                Filtrar por Naipe
-              </span>
+            <div className="advanced-group">
+              <span className="section-label">Filtrar por Naipe</span>
               <div className="count-row">
                 {(['all', 'wands', 'cups', 'swords', 'pentacles'] as const).map((s) => (
                   <button
@@ -219,63 +213,65 @@ export function SetupPanel({
       </div>
 
       {/* Regras Físicas & Significador */}
-      <div className="toggles-list">
-        <div className="toggle-row">
-          <div className="toggle-meta">
-            <span className="toggle-title">Cartas Invertidas (Física Real)</span>
-            <span className="toggle-sub">
-              Cortes giram fatias do maço em 180° mantendo a pilha viva
-            </span>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={allowReversals}
-            aria-label="Permitir cartas invertidas"
-            className={`switch-pill${allowReversals ? ' on' : ''}`}
-            onClick={() => onAllowReversalsChange(!allowReversals)}
-          >
-            <span className="switch-thumb" />
-          </button>
-        </div>
-
-        <div className="toggle-row">
-          <div className="toggle-meta">
-            <span className="toggle-title">Sair já Abertas na Mesa</span>
-            <span className="toggle-sub">
-              Desligue para puxar cartas fechadas e revelar uma a uma
-            </span>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={autoReveal}
-            aria-label="Cartas saírem já abertas"
-            className={`switch-pill${autoReveal ? ' on' : ''}`}
-            onClick={() => onAutoRevealChange(!autoReveal)}
-          >
-            <span className="switch-thumb" />
-          </button>
-        </div>
-
-        <div className="significator-bar">
-          <div className="toggle-meta">
-            <span className="toggle-title">Significador</span>
-            <span className="toggle-sub">
-              {significator
-                ? `${significator.name} separado fora do corte`
-                : 'Opcional — separar 1 carta para o consulente'}
-            </span>
-          </div>
-          <div style={{ display: 'flex', gap: 6 }}>
-            {significator && (
-              <button type="button" className="text-link-btn" onClick={onClearSignificator}>
-                Limpar
-              </button>
-            )}
-            <button type="button" className="text-link-btn" onClick={onOpenSignificatorPicker}>
-              {significator ? 'Trocar' : 'Escolher'}
+      <div className="setup-section">
+        <div className="toggles-list">
+          <div className="toggle-row">
+            <div className="toggle-meta">
+              <span className="toggle-title">Cartas Invertidas (Física Real)</span>
+              <span className="toggle-sub">
+                Cortes giram fatias do maço em 180° mantendo a pilha viva
+              </span>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={allowReversals}
+              aria-label="Permitir cartas invertidas"
+              className={`switch-pill${allowReversals ? ' on' : ''}`}
+              onClick={() => onAllowReversalsChange(!allowReversals)}
+            >
+              <span className="switch-thumb" />
             </button>
+          </div>
+
+          <div className="toggle-row">
+            <div className="toggle-meta">
+              <span className="toggle-title">Sair já Abertas na Mesa</span>
+              <span className="toggle-sub">
+                Desligue para puxar cartas fechadas e revelar uma a uma
+              </span>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={autoReveal}
+              aria-label="Cartas saírem já abertas"
+              className={`switch-pill${autoReveal ? ' on' : ''}`}
+              onClick={() => onAutoRevealChange(!autoReveal)}
+            >
+              <span className="switch-thumb" />
+            </button>
+          </div>
+
+          <div className="significator-bar">
+            <div className="toggle-meta">
+              <span className="toggle-title">Significador</span>
+              <span className="toggle-sub">
+                {significator
+                  ? `${significator.name} separado fora do corte`
+                  : 'Opcional — separar 1 carta para o consulente'}
+              </span>
+            </div>
+            <div className="significator-actions">
+              {significator && (
+                <button type="button" className="text-link-btn" onClick={onClearSignificator}>
+                  Limpar
+                </button>
+              )}
+              <button type="button" className="text-link-btn" onClick={onOpenSignificatorPicker}>
+                {significator ? 'Trocar' : 'Escolher'}
+              </button>
+            </div>
           </div>
         </div>
       </div>

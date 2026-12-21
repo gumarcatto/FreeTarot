@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { PileId, PileOrder } from '../engine/physicalDeck';
 import { useModalBehavior } from '../hooks/useModalBehavior';
 import { vibrateTap } from '../utils/haptics';
+import { CloseIcon } from './Icons';
 
 interface ThreePileCutModalProps {
   allowReversals: boolean;
@@ -68,14 +69,14 @@ export function ThreePileCutModal({
     >
       <div className="modal-sheet">
         <div className="modal-header">
-          <div>
+          <div className="modal-header-text">
             <h3 className="modal-title">Corte em 3 Montes</h3>
-            <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+            <span className="modal-subtitle">
               {cardCount} cartas divididas em 3 montes · Toque na ordem para reagrupar
             </span>
           </div>
-          <button type="button" className="modal-close" onClick={onClose}>
-            Fechar
+          <button type="button" className="modal-close" onClick={onClose} aria-label="Fechar">
+            <CloseIcon width={16} height={16} />
           </button>
         </div>
 

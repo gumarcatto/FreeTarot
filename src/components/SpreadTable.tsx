@@ -4,6 +4,14 @@ import type { TarotCardData } from '../data/tarotDeck';
 import type { DrawnCard } from '../engine/physicalDeck';
 import { vibrateTap } from '../utils/haptics';
 import { CardImage } from './CardImage';
+import {
+  ExportIcon,
+  EyeIcon,
+  MirrorIcon,
+  PlusIcon,
+  ShuffleIcon,
+  SlidersIcon,
+} from './Icons';
 import { SpreadBalanceSummary } from './SpreadBalanceSummary';
 import { SpreadLayoutGrid } from './SpreadLayoutGrid';
 import { TarotCardView } from './TarotCardView';
@@ -47,7 +55,7 @@ export function SpreadTable({
     drawnCards.some((c) => !c.isRevealed) || clarifiers.some((c) => !c.isRevealed);
 
   return (
-    <section style={{ display: 'flex', flexDirection: 'column', gap: 14 }} aria-label="Mesa de tiragem">
+    <section className="spread-table-section" aria-label="Mesa de tiragem">
       <div className="table-header">
         <div className="table-header-meta">
           <h2 className="table-title">{spreadTitle}</h2>
@@ -59,17 +67,19 @@ export function SpreadTable({
         <div className="table-header-actions">
           <button
             type="button"
-            className={`text-link-btn${isMirrored ? ' active' : ''}`}
+            className={`text-link-btn with-icon${isMirrored ? ' active' : ''}`}
             aria-pressed={isMirrored}
             onClick={() => {
               vibrateTap();
               setIsMirrored((prev) => !prev);
             }}
           >
-            {isMirrored ? 'Desespelhar' : 'Espelhar 180°'}
+            <MirrorIcon width={14} height={14} />
+            <span>{isMirrored ? 'Desespelhar' : 'Espelhar 180°'}</span>
           </button>
-          <button type="button" className="text-link-btn" onClick={onResetToSetup}>
-            Configurar
+          <button type="button" className="text-link-btn with-icon" onClick={onResetToSetup}>
+            <SlidersIcon width={14} height={14} />
+            <span>Configurar</span>
           </button>
         </div>
       </div>
@@ -105,28 +115,30 @@ export function SpreadTable({
         </p>
       )}
 
-      {/* Main Spread Area & Clarifiers (mirrored together for the querent) */}
-      <div className={`spread-mirror-stage${isMirrored ? ' mirrored' : ''}`}>
-        <SpreadLayoutGrid
-          layoutType={layoutType}
-          drawnCards={drawnCards}
-          onCardClick={(c) => onCardClick(c, 'main')}
-        />
+      {/* Main Spread Area & Clarifiers (inside recessed walnut felt stage) */}
+      <div className="reading-felt-stage">
+        <div className={`spread-mirror-stage${isMirrored ? ' mirrored' : ''}`}>
+          <SpreadLayoutGrid
+            layoutType={layoutType}
+            drawnCards={drawnCards}
+            onCardClick={(c) => onCardClick(c, 'main')}
+          />
 
-        {clarifiers.length > 0 && (
-          <div className="extras-section">
-            <span className="section-label">Cartas Clarificadoras</span>
-            <div className="clarifiers-row">
-              {clarifiers.map((item) => (
-                <TarotCardView
-                  key={item.card.id}
-                  item={item}
-                  onCardClick={(c) => onCardClick(c, 'clarifier')}
-                />
-              ))}
+          {clarifiers.length > 0 && (
+            <div className="extras-section">
+              <span className="section-label">Cartas Clarificadoras</span>
+              <div className="clarifiers-row">
+                {clarifiers.map((item) => (
+                  <TarotCardView
+                    key={item.card.id}
+                    item={item}
+                    onCardClick={(c) => onCardClick(c, 'clarifier')}
+                  />
+                ))}
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Bottom of Deck (always stays upright for the reader) */}
@@ -135,7 +147,6 @@ export function SpreadTable({
           <button
             type="button"
             className="bottom-card-banner"
-            style={{ textAlign: 'left', width: '100%' }}
             onClick={() => onCardClick(bottomCard, 'bottom')}
           >
             <CardImage
@@ -143,17 +154,15 @@ export function SpreadTable({
               alt={bottomCard.card.name}
               className={`bottom-card-thumb${bottomCard.isReversed ? ' reversed' : ''}`}
             />
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <span className="section-label" style={{ color: 'var(--gold)' }}>
+            <div className="bottom-card-meta">
+              <span className="section-label section-label--brass">
                 Fundo do Maço (Energia Oculta)
               </span>
-              <span style={{ fontFamily: 'var(--font-serif)', fontSize: '1.08rem', fontWeight: 600 }}>
+              <span className="bottom-card-name">
                 {bottomCard.card.name}
                 {bottomCard.isReversed ? ' (Invertida)' : ''}
               </span>
-              <span style={{ fontSize: '0.73rem', color: 'var(--text-secondary)' }}>
-                Toque para abrir a ficha desta carta
-              </span>
+              <span className="bottom-card-hint">Toque para abrir a ficha desta carta</span>
             </div>
           </button>
         </div>
@@ -165,35 +174,40 @@ export function SpreadTable({
       {/* Action Bar */}
       <div className="table-actions">
         {hasUnrevealed && (
-          <button type="button" className="action-btn primary full-span" onClick={onRevealAll}>
-            Revelar Todas as Cartas
+          <button type="button" className="action-btn primary full-span with-icon" onClick={onRevealAll}>
+            <EyeIcon width={15} height={15} />
+            <span>Revelar Todas as Cartas</span>
           </button>
         )}
 
         <button
           type="button"
-          className="action-btn"
+          className="action-btn with-icon"
           disabled={remainingCount === 0}
           onClick={onDrawClarifier}
         >
-          +1 Clarificadora ({remainingCount})
+          <PlusIcon width={15} height={15} />
+          <span>+1 Clarificadora ({remainingCount})</span>
         </button>
 
         <button
           type="button"
-          className="action-btn"
+          className="action-btn with-icon"
           disabled={bottomCard !== null || remainingCount === 0}
           onClick={onPeekBottom}
         >
-          {bottomCard ? 'Fundo Aberto' : 'Ver Fundo do Maço'}
+          <EyeIcon width={15} height={15} />
+          <span>{bottomCard ? 'Fundo Aberto' : 'Ver Fundo do Maço'}</span>
         </button>
 
-        <button type="button" className="action-btn" onClick={onOpenExport}>
-          Copiar / Salvar PNG
+        <button type="button" className="action-btn with-icon" onClick={onOpenExport}>
+          <ExportIcon width={15} height={15} />
+          <span>Copiar / Salvar PNG</span>
         </button>
 
-        <button type="button" className="action-btn primary" onClick={onQuickRedraw}>
-          Reembaralhar & Tirar
+        <button type="button" className="action-btn primary with-icon" onClick={onQuickRedraw}>
+          <ShuffleIcon width={15} height={15} />
+          <span>Reembaralhar & Tirar</span>
         </button>
       </div>
     </section>

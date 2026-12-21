@@ -6,6 +6,7 @@ interface ShuffleButtonProps {
   disabled?: boolean;
   soundEnabled: boolean;
   cardCountLabel: string;
+  showDeckPreview?: boolean;
   onQuickDraw: () => void;
   onHoldCycle: (entropySample: number) => void;
   onHoldComplete: (finalEntropy: number) => void;
@@ -15,6 +16,7 @@ export function ShuffleButton({
   disabled = false,
   soundEnabled,
   cardCountLabel,
+  showDeckPreview = true,
   onQuickDraw,
   onHoldCycle,
   onHoldComplete,
@@ -102,12 +104,26 @@ export function ShuffleButton({
 
   return (
     <div className="shuffle-cta-wrap">
+      {showDeckPreview && !isHolding && (
+        <div className="deck-stack-preview" aria-hidden="true">
+          <div className="deck-preview-card deck-preview-card--back-left">
+            <img src="./cards/card-back.svg" alt="" draggable={false} />
+          </div>
+          <div className="deck-preview-card deck-preview-card--back-right">
+            <img src="./cards/card-back.svg" alt="" draggable={false} />
+          </div>
+          <div className="deck-preview-card deck-preview-card--front">
+            <img src="./cards/card-back.svg" alt="" draggable={false} />
+          </div>
+        </div>
+      )}
+
       {isHolding && (
         <div className="shuffle-stage" aria-live="polite">
           <div className="mini-packet left">
             <img src="./cards/card-back.svg" alt="" />
           </div>
-          <span style={{ fontSize: '0.78rem', color: 'var(--gold)', fontWeight: 500 }}>
+          <span className="shuffle-stage-label">
             Embaralhando o maço ({cyclesDone} cortes)… solte para tirar
           </span>
           <div className="mini-packet right">
@@ -136,7 +152,7 @@ export function ShuffleButton({
         }}
       >
         <span className="shuffle-btn-main">
-          {isHolding ? 'Solte para Tirar as Cartas' : `Embaralhar & Tirar (${cardCountLabel})`}
+          {isHolding ? 'Solte para Tirar as Cartas' : `Embaralhar & Tirar · ${cardCountLabel}`}
         </span>
         <span className="shuffle-btn-hint">
           {isHolding

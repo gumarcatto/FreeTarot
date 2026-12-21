@@ -56,9 +56,9 @@ describe('Qualidade de Assets PWA', () => {
     expect(html).toContain('<link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />');
   });
 
-  it('public/sw.js usa CACHE_NAME freetarot-rws-v4 e lista ícones PNG em SHELL_ASSETS', () => {
+  it('public/sw.js usa CACHE_NAME freetarot-rws-v5 e lista ícones PNG em SHELL_ASSETS', () => {
     const sw = fs.readFileSync(path.resolve(process.cwd(), 'public', 'sw.js'), 'utf8');
-    expect(sw).toContain("const CACHE_NAME = 'freetarot-rws-v4';");
+    expect(sw).toContain("const CACHE_NAME = 'freetarot-rws-v5';");
     expect(sw).toContain("'./icons/icon-192.png'");
     expect(sw).toContain("'./icons/icon-512.png'");
     expect(sw).toContain("'./icons/icon-192.svg'");

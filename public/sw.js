@@ -1,4 +1,4 @@
-const CACHE_NAME = 'freetarot-rws-v4';
+const CACHE_NAME = 'freetarot-rws-v5';
 const CDN_PUBLIC_BASE = 'https://cdn.jsdelivr.net/gh/gumarcatto/FreeTarot@main/public/';
 
 const SHELL_ASSETS = [
