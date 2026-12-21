@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 600" width="350" height="600">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="46%" r="72%">
+      <stop offset="0%" stop-color="#1d1915"/>
+      <stop offset="68%" stop-color="#12100d"/>
+      <stop offset="100%" stop-color="#0a0908"/>
+    </radialGradient>
+    <pattern id="lattice" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M14 0 L28 14 L14 28 L0 14 Z" fill="none" stroke="#c8a464" stroke-opacity="0.14" stroke-width="0.9"/>
+      <circle cx="14" cy="14" r="1.35" fill="#c8a464" fill-opacity="0.22"/>
+    </pattern>
+  </defs>
+  <rect width="350" height="600" rx="16" fill="url(#bgGrad)"/>
+  <rect x="14" y="14" width="322" height="572" rx="10" fill="url(#lattice)" stroke="#c8a464" stroke-opacity="0.68" stroke-width="1.5"/>
+  <rect x="24" y="24" width="302" height="552" rx="6" fill="none" stroke="#c8a464" stroke-opacity="0.34" stroke-width="1"/>
+  
+  <!-- Corner ornaments -->
+  <g stroke="#c8a464" stroke-opacity="0.64" fill="none" stroke-width="1.2">
+    <path d="M24 54 L54 24 M24 44 L44 24"/>
+    <path d="M326 54 L296 24 M326 44 L306 24"/>
+    <path d="M24 546 L54 576 M24 556 L44 576"/>
+    <path d="M326 546 L296 576 M326 556 L306 576"/>
+  </g>
+
+  <!-- Central Sacred Geometry -->
+  <g transform="translate(175,300)" stroke="#c8a464" fill="none">
+    <circle r="108" stroke-opacity="0.28" stroke-width="1"/>
+    <circle r="96" stroke-opacity="0.72" stroke-width="1.35"/>
+    <circle r="70" stroke-opacity="0.42" stroke-width="1"/>
+    <circle r="32" stroke-opacity="0.66" stroke-width="1.2"/>
+    
+    <!-- 8-point star -->
+    <polygon points="0,-96 20,-20 96,0 20,20 0,96 -20,20 -96,0 -20,-20" stroke-opacity="0.76" stroke-width="1.2" fill="#c8a464" fill-opacity="0.06"/>
+    <polygon points="0,-68 14,-14 68,0 14,14 0,68 -14,14 -68,0 -14,-14" transform="rotate(45)" stroke-opacity="0.52" stroke-width="1"/>
+    
+    <!-- Crescent moons top & bottom -->
+    <path d="M-12,-142 A18,18 0 1,0 12,-142 A14,14 0 1,1 -12,-142 Z" fill="#c8a464" fill-opacity="0.62" stroke="none"/>
+    <path d="M-12,142 A18,18 0 1,1 12,142 A14,14 0 1,0 -12,142 Z" fill="#c8a464" fill-opacity="0.62" stroke="none"/>
+    
+    <circle r="6" fill="#c8a464" fill-opacity="0.82" stroke="none"/>
+  </g>
+</svg>
