@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { type MouseEvent, useMemo, useRef, useState } from 'react';
 import { AlignIcon, CutIcon, DeckIcon, SoundOffIcon, SoundOnIcon } from './components/Icons';
 import { CardDetailModal } from './components/CardDetailModal';
 import { ExportModal } from './components/ExportModal';
@@ -33,7 +33,8 @@ export function App() {
   const [shuffleCount, setShuffleCount] = useState(0);
 
   // Setup & Preferences (ephemeral)
-  const [appSection, setAppSection] = useState<'table-mode' | 'oracle-mode'>('table-mode');
+  const [appSection, setAppSection] = useState<'table-mode' | 'oracle-mode'>('oracle-mode');
+  const [oracleHomeKey, setOracleHomeKey] = useState(0);
   const [mode, setMode] = useState<'free' | 'classic'>('free');
   const [freeCount, setFreeCount] = useState<number>(3);
   const [classicSpreadId, setClassicSpreadId] = useState<SpreadLayoutType>('three-cards');
@@ -253,6 +254,23 @@ export function App() {
     }
   };
 
+  const handleGoHome = (e: MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    vibrateTap();
+    setDetailCard(null);
+    setShowSignificatorModal(false);
+    setShowCatalogModal(false);
+    setShowThreePileCutModal(false);
+    setShowExportModal(false);
+    setView('setup');
+    if (appSection === 'oracle-mode') {
+      setOracleHomeKey((k) => k + 1);
+    } else {
+      setAppSection('oracle-mode');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const canDrawCurrentConfig = eligibleCards.length >= requestedCount;
   const ctaCountLabel =
     mode === 'classic'
@@ -263,7 +281,13 @@ export function App() {
     <div className="app-shell">
       <div className="app-container">
         <header className="topbar">
-          <div className="brand">
+          <a
+            href="./"
+            className="brand brand-link"
+            aria-label="FreeTarot — Voltar para a página inicial"
+            title="Voltar para a página inicial"
+            onClick={handleGoHome}
+          >
             <h1 className="brand-title">FreeTarot</h1>
             <span className="brand-sub">
               Rider-Waite-Smith
@@ -271,20 +295,9 @@ export function App() {
                 {' '}· {appSection === 'oracle-mode' ? 'Cartomante IA' : 'Mesa Profissional'}
               </span>
             </span>
-          </div>
+          </a>
 
           <nav className="mode-switcher" aria-label="Modo de uso">
-            <button
-              type="button"
-              className={`mode-tab${appSection === 'table-mode' ? ' active' : ''}`}
-              aria-current={appSection === 'table-mode' ? 'page' : undefined}
-              onClick={() => {
-                vibrateTap();
-                setAppSection('table-mode');
-              }}
-            >
-              Mesa Profissional
-            </button>
             <button
               type="button"
               className={`mode-tab${appSection === 'oracle-mode' ? ' active' : ''}`}
@@ -295,6 +308,17 @@ export function App() {
               }}
             >
               Cartomante IA
+            </button>
+            <button
+              type="button"
+              className={`mode-tab${appSection === 'table-mode' ? ' active' : ''}`}
+              aria-current={appSection === 'table-mode' ? 'page' : undefined}
+              onClick={() => {
+                vibrateTap();
+                setAppSection('table-mode');
+              }}
+            >
+              Mesa Profissional
             </button>
           </nav>
 
@@ -348,6 +372,7 @@ export function App() {
 
         {appSection === 'oracle-mode' ? (
           <OracleConsultant
+            key={oracleHomeKey}
             physicalStack={physicalStack}
             allowReversals={allowReversals}
             onAllowReversalsChange={setAllowReversals}

@@ -186,6 +186,20 @@ code {
   min-width: 0;
 }
 
+.brand-link {
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  width: fit-content;
+  border-radius: var(--radius-sm);
+  transition: opacity 0.18s ease;
+}
+
+.brand-link:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 4px;
+}
+
 .brand-title {
   margin: 0;
   font-family: var(--font-serif);
@@ -194,6 +208,13 @@ code {
   letter-spacing: 0.03em;
   color: var(--text-primary);
   line-height: 1;
+  transition: color 0.18s ease;
+}
+
+@media (hover: hover) {
+  .brand-link:hover .brand-title {
+    color: var(--brass-bright);
+  }
 }
 
 .brand-sub {
